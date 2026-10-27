@@ -1,0 +1,29 @@
+# Dados confidenciais da Praso (NDA): nunca versionar
+data/**
+!data/**/
+!data/**/.gitkeep
+*.csv
+*.parquet
+*.xlsx
+*.feather
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Segredos e configurações locais
+.env
+.env.*
+
+# Editores e SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
