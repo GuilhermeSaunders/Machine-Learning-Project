@@ -1,0 +1,59 @@
+# CI: roda as mesmas verificações que pedimos para rodar antes de abrir um Pull Request
+# (ver "Qualidade do código" no README), mais a checagem de saídas nos notebooks.
+# Executa em todo PR para a main e em todo push na main.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Um push novo no mesmo PR cancela a execução anterior, que ficou desatualizada
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# O CI só precisa ler o repositório
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, notebooks e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Instalar o uv
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.13.1"
+          enable-cache: true
+
+      # --locked falha se o uv.lock estiver desatualizado em relação ao pyproject.toml
+      # (alguém adicionou dependência sem rodar `uv add`/`uv lock`)
+      - name: Instalar dependências
+        run: uv sync --locked
+
+      - name: Lint (ruff check)
+        run: uv run ruff check --output-format=github .
+
+      - name: Formatação (ruff format)
+        run: uv run ruff format --check --diff .
+
+      # Saídas de notebook podem conter linhas de clientes. Se este passo falhar, alguém
+      # commitou sem o filtro do nbstripout instalado (`uv run nbstripout --install`).
+      - name: Notebooks sem saídas
+        run: |
+          if ! git ls-files -z '*.ipynb' | xargs -0 -r uv run nbstripout --verify; then
+            echo "::error::Há notebook com saídas versionadas. Se elas mostram dados de clientes, avise a Praso antes de qualquer correção (ver docs/data-handling.md)."
+            exit 1
+          fi
+
+      # Inclui os testes de proteção dos dados (tests/test_data_protection.py)
+      - name: Testes (pytest)
+        run: uv run pytest
