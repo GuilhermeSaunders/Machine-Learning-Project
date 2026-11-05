@@ -24,7 +24,7 @@ Um arquivo de dados foi commitado ou enviado, uma IA recebeu linhas de clientes,
 data/
   raw/          os 2 originais da Praso. Intocáveis.
   processed/    cópias derivadas e geradas por código (limpas, com variáveis novas, agregadas)
-  sandbox/      cópias livres de cada pessoa para testar ideias (sandbox/<nome>/)
+  sandbox/      cópias livres de cada pessoa para testar ideias (sandbox/<name>/)
 ```
 
 Tudo dentro de `data/` é ignorado pelo Git (só as pastas são versionadas, via `.gitkeep`). **Nada disso vai para o repositório**, nem os arquivos derivados: um arquivo gerado a partir de dado confidencial continua sendo confidencial.
@@ -35,18 +35,18 @@ Os nomes dos arquivos abaixo são uma proposta; combinem e atualizem aqui.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `data/raw/clientes.csv` | Tabela de clientes (ver [02-dados.md](especificacao/02-dados.md)) |
-| `data/raw/pedidos.csv` | Tabela de pedidos (ver [02-dados.md](especificacao/02-dados.md)) |
+| `data/raw/customers.csv` | Tabela de clientes (ver [02-data.md](specification/02-data.md)) |
+| `data/raw/orders.csv` | Tabela de pedidos (ver [02-data.md](specification/02-data.md)) |
 
 Regras:
 
-1. **Nunca edite, renomeie colunas, nem salve por cima.** No código, só leia desses arquivos (`pd.read_csv("data/raw/clientes.csv")`). Nenhum `to_csv` pode apontar para `data/raw/`.
+1. **Nunca edite, renomeie colunas, nem salve por cima.** No código, só leia desses arquivos (`pd.read_csv("data/raw/customers.csv")`). Nenhum `to_csv` pode apontar para `data/raw/`.
 2. **Trave os originais contra escrita**, para evitar acidentes:
    - Windows (PowerShell): `attrib +R data\raw\*.csv`
    - macOS/Linux: `chmod a-w data/raw/*.csv`
 3. **Todos devem ter exatamente o mesmo arquivo.** Depois de baixar, calcule o hash e compare com o da tabela abaixo:
-   - Windows (PowerShell): `Get-FileHash data\raw\clientes.csv`
-   - macOS/Linux: `shasum -a 256 data/raw/clientes.csv`
+   - Windows (PowerShell): `Get-FileHash data\raw\customers.csv`
+   - macOS/Linux: `shasum -a 256 data/raw/customers.csv`
 
    | Arquivo | SHA-256 |
    |---|---|
@@ -60,13 +60,13 @@ Regras:
 
 Podem ser alteradas à vontade, sempre a partir do original:
 
-- **`data/processed/`:** arquivos que o time inteiro usa (ex.: `clientes_features.csv`, `pedidos_agregados.csv`). Gere-os **por código** (um notebook ou uma função em `src/credit_risk/`) que lê `data/raw/` e escreve em `data/processed/`. Assim qualquer pessoa os recria em minutos e ninguém depende do arquivo de outra pessoa.
-- **`data/sandbox/<seu-nome>/`:** cópias suas para experimentos rápidos. Não são compartilhadas e podem ser apagadas a qualquer momento.
+- **`data/processed/`:** arquivos que o time inteiro usa (ex.: `customers_features.csv`, `orders_aggregated.csv`). Gere-os **por código** (um notebook ou uma função em `src/credit_risk/`) que lê `data/raw/` e escreve em `data/processed/`. Assim qualquer pessoa os recria em minutos e ninguém depende do arquivo de outra pessoa.
+- **`data/sandbox/<your-name>/`:** cópias suas para experimentos rápidos. Não são compartilhadas e podem ser apagadas a qualquer momento.
 
 Boas práticas:
 
 - **Reprodutibilidade:** se você não consegue apagar a cópia e recriá-la rodando o código, o código está incompleto.
-- **Nomes que dizem o que contêm:** `clientes_features.csv`, não `clientes_v2_final.csv`.
+- **Nomes que dizem o que contêm:** `customers_features.csv`, não `clientes_v2_final.csv`.
 - **Uma transformação, um lugar:** quando uma limpeza ou variável nova se estabilizar, ela vai para `src/credit_risk/` e deixa de ser repetida em cada notebook.
 - **Cuidado com o que sai da pasta `data/`:** gráficos agregados podem ir para `deliverables/`, mas não imprima nem exporte linhas individuais de clientes em notebooks, relatório ou slides.
 - **Ferramentas de IA:** não cole linhas dos CSVs (`df.head()`, `df.sample()`, mensagens de erro com valores) em chats nem deixe agentes lerem os arquivos. Descrever o esquema (nomes e tipos das colunas, que já estão na especificação) é seguro. Estatísticas agregadas (contagens, taxas, ROC-AUC) são uma zona cinza: o termo fala em "qualquer subconjunto" dos dados e não esclarece o caso, então confirmem com o professor antes de colá-las em ferramentas de IA.

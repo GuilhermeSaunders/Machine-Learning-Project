@@ -2,7 +2,7 @@
 
 <!--
 Como usar:
-- Copie este arquivo para `NN-slug-do-experimento.md` nesta pasta (NN = próximo número livre, ex.: 03-baseline-logistica-aplicacao.md).
+- Copie este arquivo para `NN-slug-do-experimento.md` nesta pasta (NN = próximo número livre, ex.: 03-baseline-logistic-application.md).
 - Uma análise ou experimento por relatório. Meta: caber em ~1 página; apague as seções que não se aplicam.
 - Escreva para quem não participou: o relatório deve fazer sentido sem abrir o notebook.
 - Não inclua linhas de clientes nem dados identificáveis; só agregados (ver docs/data-handling.md).
@@ -48,7 +48,7 @@ Como usar:
 | Baseline | | |
 | Este experimento | | |
 
-![Legenda: o que observar neste gráfico](figures/NN-slug/figura.png)
+![Legenda: o que observar neste gráfico](figures/NN-slug/figure.png)
 
 ## Análise
 

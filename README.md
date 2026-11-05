@@ -19,10 +19,10 @@ Guilherme Saunders, Daniel, Matheus e Lucas. Todos passam por todas as etapas (e
 
 | Documento | Conteúdo |
 |---|---|
-| [docs/especificacao/01-contexto.md](docs/especificacao/01-contexto.md) | Ciclo de caixa, Praso, score de crédito e ROC-AUC |
-| [docs/especificacao/02-dados.md](docs/especificacao/02-dados.md) | Dicionário de colunas (clientes e pedidos) |
-| [docs/especificacao/03-desafio.md](docs/especificacao/03-desafio.md) | Exploração, os dois modelos e a parte de aplicação |
-| [docs/especificacao/04-sugestoes.md](docs/especificacao/04-sugestoes.md) | Sugestões de variáveis e cuidados |
+| [docs/specification/01-context.md](docs/specification/01-context.md) | Ciclo de caixa, Praso, score de crédito e ROC-AUC |
+| [docs/specification/02-data.md](docs/specification/02-data.md) | Dicionário de colunas (clientes e pedidos) |
+| [docs/specification/03-challenge.md](docs/specification/03-challenge.md) | Exploração, os dois modelos e a parte de aplicação |
+| [docs/specification/04-suggestions.md](docs/specification/04-suggestions.md) | Sugestões de variáveis e cuidados |
 | [docs/roadmap.md](docs/roadmap.md) | Etapas, responsáveis e datas |
 | [docs/data-handling.md](docs/data-handling.md) | Como manipular os dados: originais intocáveis e cópias de trabalho |
 | [deliverables/findings/TEMPLATE.md](deliverables/findings/TEMPLATE.md) | Template de relatório para cada experimento ou análise |
@@ -34,14 +34,14 @@ Guilherme Saunders, Daniel, Matheus e Lucas. Todos passam por todas as etapas (e
 README.md
 pyproject.toml / uv.lock     dependências e ambiente (uv)
 docs/
-  especificacao/             especificação da Praso dividida por assunto
+  specification/             especificação da Praso dividida por assunto
   roadmap.md                 etapas e prazos
 data/                        dados (fora do Git); ver docs/data-handling.md
   raw/                       os 2 CSVs originais da Praso, nunca alterados
   processed/                 cópias de trabalho geradas por código
-  sandbox/<nome>/            cópias livres de cada pessoa
+  sandbox/<name>/            cópias livres de cada pessoa
 notebooks/                   exploração e experimentos (Jupyter)
-  sandbox/<nome>/            experimentos individuais
+  sandbox/<name>/            experimentos individuais
 src/credit_risk/             código reaproveitável (limpeza, features, modelos)
 tests/                       testes (pytest) do código em src/
 deliverables/
@@ -59,7 +59,7 @@ data/  ──►  notebooks/  ──►  src/credit_risk/  ──►  deliverabl
 ```
 
 1. Os CSVs originais ficam em `data/raw/` e **nunca** são alterados; o trabalho é feito em cópias (`data/processed/`, `data/sandbox/`). Nada de `data/` vai para o Git.
-2. Exploração e experimentos acontecem em `notebooks/`. Notebooks consolidados são numerados (`01-exploration.ipynb`, `02-application-model.ipynb` etc.); experimentos soltos ficam em `notebooks/sandbox/<seu-nome>/`.
+2. Exploração e experimentos acontecem em `notebooks/`. Notebooks consolidados são numerados (`01-exploration.ipynb`, `02-application-model.ipynb` etc.); experimentos soltos ficam em `notebooks/sandbox/<your-name>/`.
 3. Quando um trecho se estabiliza (limpeza de dados, criação de variáveis, treino e avaliação), ele vai para `src/credit_risk/` como módulo `.py` e é importado pelos notebooks (`from credit_risk import ...`). Assim os dois modelos reaproveitam o mesmo código.
 4. Gráficos, tabelas e conclusões que vão para o relatório e para os slides são reunidos em `deliverables/`.
 
@@ -95,8 +95,8 @@ Cuidado também com notebooks: o `nbstripout` remove as saídas no commit, mas n
 
 ## Como trabalhamos
 
-- Cada pessoa trabalha em um branch (`nome/assunto`) e abre um Pull Request para a `main`.
+- Cada pessoa trabalha em um branch (`name/topic`) e abre um Pull Request para a `main`.
 - Outra pessoa da equipe revisa antes do merge.
 - Nomes de pastas e arquivos em inglês; documentação e textos em português.
-- Cada experimento ou análise relevante vira um relatório em `deliverables/findings/`, copiado de [TEMPLATE.md](deliverables/findings/TEMPLATE.md) e numerado (`03-baseline-logistica-aplicacao.md`).
+- Cada experimento ou análise relevante vira um relatório em `deliverables/findings/`, copiado de [TEMPLATE.md](deliverables/findings/TEMPLATE.md) e numerado (`03-baseline-logistic-application.md`).
 - Ferramentas de IA seguem o [AGENTS.md](AGENTS.md). Atenção: **não exponha linhas dos CSVs a elas**; isso é transmitir os dados a um terceiro, o que o termo de confidencialidade proíbe.
