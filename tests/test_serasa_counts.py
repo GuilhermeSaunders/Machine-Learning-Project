@@ -1,4 +1,4 @@
-"""Valida o tratamento Serasa exclusivamente com entradas fictícias."""
+"""Valida contagens e indicadores Serasa exclusivamente com entradas fictícias."""
 
 from decimal import Decimal
 
