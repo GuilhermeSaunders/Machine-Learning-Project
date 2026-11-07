@@ -1,6 +1,6 @@
 # Sugestões
 
-> Sugestões da Praso. Contexto em [01-contexto.md](01-contexto.md), dados em [02-dados.md](02-dados.md), desafio em [03-desafio.md](03-desafio.md).
+> Sugestões da Praso. Contexto em [01-context.md](01-context.md), dados em [02-data.md](02-data.md), desafio em [03-challenge.md](03-challenge.md).
 
 ## Exploração
 

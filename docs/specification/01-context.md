@@ -1,6 +1,6 @@
 # Contexto: Previsão de Inadimplência
 
-> Especificação original fornecida pela Praso. Este arquivo cobre o contexto de negócio; os dados estão em [02-dados.md](02-dados.md), o desafio em [03-desafio.md](03-desafio.md) e as sugestões em [04-sugestoes.md](04-sugestoes.md).
+> Especificação original fornecida pela Praso. Este arquivo cobre o contexto de negócio; os dados estão em [02-data.md](02-data.md), o desafio em [03-challenge.md](03-challenge.md) e as sugestões em [04-suggestions.md](04-suggestions.md).
 
 ## O problema do ciclo de caixa
 

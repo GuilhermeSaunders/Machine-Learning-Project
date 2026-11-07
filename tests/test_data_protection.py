@@ -21,14 +21,14 @@ def is_ignored(path: str) -> bool:
 @pytest.mark.parametrize(
     "path",
     [
-        "data/raw/clientes.csv",
-        "data/raw/pedidos.csv",
-        "data/processed/clientes_features.csv",
-        "data/processed/qualquer.parquet",
-        "data/sandbox/fulano/teste.csv",
-        "data/qualquer.pkl",
-        "notebooks/amostra.csv",
-        "deliverables/findings/linhas_de_clientes.xlsx",
+        "data/raw/customers.csv",
+        "data/raw/orders.csv",
+        "data/processed/customers_features.csv",
+        "data/processed/any.parquet",
+        "data/sandbox/jane/test.csv",
+        "data/any.pkl",
+        "notebooks/sample.csv",
+        "deliverables/findings/customer_rows.xlsx",
     ],
 )
 def test_confidential_data_is_gitignored(path):
