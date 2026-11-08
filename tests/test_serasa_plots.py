@@ -40,6 +40,18 @@ def test_plot_converts_rates_to_percent_and_shows_reference_and_support():
     assert axes.patches[0].get_facecolor() != axes.patches[1].get_facecolor()
 
 
+def test_plot_accepts_dollar_signs_in_group_labels():
+    # Faixas de preço do iFood ($, $$, $$$) não podem ser lidas como fórmula matemática.
+    summary = make_summary()
+    summary.index = ["$", "$$", "$$$"]
+
+    axes = plot_serasa_default_rates(summary, title="Preço fictício")
+    axes.figure.canvas.draw()
+
+    labels = [label.get_text() for label in axes.get_xticklabels()]
+    assert any(label.startswith(r"\$\$ *") for label in labels)
+
+
 def test_plot_without_valid_targets_does_not_create_a_zero_reference():
     summary = make_summary()
     summary["default_rate"] = float("nan")
