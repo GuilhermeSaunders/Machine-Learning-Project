@@ -83,7 +83,9 @@ uv run ruff format .     # formata o código
 uv run pytest            # roda os testes em tests/
 ```
 
-Rode os três antes de abrir um Pull Request. O `pytest` inclui um teste que garante que os CSVs e demais arquivos de dados continuam ignorados pelo Git; se ele falhar, **não faça o commit**. Testes das funções de `src/credit_risk/` entram junto com elas.
+Rode os três antes de abrir um Pull Request. O `pytest` inclui testes que garantem que os CSVs e demais arquivos de dados continuam ignorados pelo Git e que nenhum deles foi versionado; se falharem, **não faça o commit**. Testes das funções de `src/credit_risk/` entram junto com elas.
+
+O CI (GitHub Actions, em [.github/workflows/ci.yml](.github/workflows/ci.yml)) roda as mesmas verificações em todo Pull Request para a `main`, e também confere se algum notebook foi versionado com saídas. Um PR só deve ser mesclado com o CI verde.
 
 ### Dados
 
