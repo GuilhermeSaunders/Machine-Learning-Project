@@ -9,7 +9,7 @@ Projeto de Aprendizado de Máquina em parceria com a Praso: prever a probabilida
 - **Aplicação:** cliente novo, usando só dados disponíveis **antes** do cadastro.
 - **Comportamental:** cliente ativo, somando agregados do histórico de pedidos.
 
-Métrica: **ROC-AUC** (o que importa é ordenar bem os clientes). Também há uma discussão escrita sobre política de crédito. Prazo interno: 24/11/2026. A especificação completa está em `docs/especificacao/` (dicionário de colunas em `02-dados.md`); etapas em `docs/roadmap.md`.
+Métrica: **ROC-AUC** (o que importa é ordenar bem os clientes). Também há uma discussão escrita sobre política de crédito. Prazo interno: 24/11/2026. A especificação completa está em `docs/specification/` (dicionário de colunas em `02-data.md`); etapas em `docs/roadmap.md`.
 
 Os usuários são estudantes e o objetivo é **aprender**: explique o raciocínio por trás das escolhas (por que essa métrica, esse split, essa variável) em vez de entregar código opaco. Prefira soluções simples e legíveis a soluções sofisticadas.
 
@@ -38,7 +38,7 @@ Use sempre `uv run ...`; não instale pacotes com `pip`. Dependência nova: `uv 
 
 ## Estrutura
 
-- `notebooks/`: exploração e experimentos; numerados (`01-exploration.ipynb`), experimentos soltos em `notebooks/sandbox/<nome>/`.
+- `notebooks/`: exploração e experimentos; numerados (`01-exploration.ipynb`), experimentos soltos em `notebooks/sandbox/<name>/`.
 - `src/credit_risk/`: código estável e reaproveitável (limpeza, variáveis, treino, avaliação). Tem testes em `tests/`.
 - `deliverables/findings/`: relatórios de experimento (use `TEMPLATE.md`), gráficos e tabelas. `deliverables/report/` e `deliverables/slides/`: entregas finais.
 - `data/`: fora do Git (ver acima).
@@ -50,7 +50,7 @@ Quando um trecho de notebook se estabilizar, mova-o para `src/credit_risk/` com 
 - Nomes de pastas, arquivos e identificadores em **inglês**; documentação, comentários e relatórios em **português**. Os nomes das colunas dos dados ficam como estão (ex.: `idade_cnpj`).
 - Mantenha o estilo do código vizinho. O `ruff` é a referência (linha de 100 caracteres).
 - Notebooks: não edite o JSON do `.ipynb` à mão. As saídas são removidas no commit pelo `nbstripout`.
-- Siga o fluxo: branch `nome/assunto`, Pull Request para a `main`, revisão de outra pessoa. Não faça commit nem push sem o usuário pedir, e nunca direto na `main`.
+- Siga o fluxo: branch `name/topic`, Pull Request para a `main`, revisão de outra pessoa. Não faça commit nem push sem o usuário pedir, e nunca direto na `main`.
 
 ## Modelagem: o que evita erros comuns
 

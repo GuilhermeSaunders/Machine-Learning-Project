@@ -1,6 +1,6 @@
 # Desafio
 
-> Contexto em [01-contexto.md](01-contexto.md), dados em [02-dados.md](02-dados.md), sugestões em [04-sugestoes.md](04-sugestoes.md).
+> Contexto em [01-context.md](01-context.md), dados em [02-data.md](02-data.md), sugestões em [04-suggestions.md](04-suggestions.md).
 
 ## Exploração
 
@@ -26,7 +26,7 @@ Entender a probabilidade de um cliente ativo (que fez compra nos últimos 30 dia
 
 ### Métrica
 
-ROC-AUC (ver [01-contexto.md](01-contexto.md)).
+ROC-AUC (ver [01-context.md](01-context.md)).
 
 ## Aplicação
 
