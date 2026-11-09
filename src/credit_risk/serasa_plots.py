@@ -37,6 +37,8 @@ def plot_serasa_default_rates(summary: pd.DataFrame, *, title: str) -> Axes:
     labels = []
     for position, (group, row) in enumerate(summary.iterrows()):
         name = " · ".join(map(str, group)) if isinstance(group, tuple) else str(group)
+        # O matplotlib lê $...$ como fórmula; escapar mantém rótulos como "$$" literais.
+        name = name.replace("$", r"\$")
         marker = " *" if row["small_group"] else ""
         labels.append(f"{name}{marker}\nn={row['valid_targets']}/{row['customers']}")
         rate = rates[position]

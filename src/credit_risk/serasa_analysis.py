@@ -24,6 +24,16 @@ _BAND_LABELS = ["0", "1", "2–4", "5+", "Ausente", "Inválido"]
 _EXACT_LABELS = [str(value) for value in range(6)] + ["Inválido"]
 
 
+def _validate_identifiers(identifiers: pd.Series) -> None:
+    # Compartilhada com platforms_analysis: um cliente por linha, sem identificadores inválidos.
+    if not identifiers.map(pd.api.types.is_scalar).all():
+        raise ValueError("id_cliente deve conter identificadores escalares.")
+    if identifiers.isna().any():
+        raise ValueError("id_cliente não pode conter valores ausentes.")
+    if identifiers.duplicated().any():
+        raise ValueError("id_cliente deve ser único; resolva as duplicatas antes da análise.")
+
+
 def _group_labels(values, statuses, *, binary=False, exact=False, missing_is_zero=False):
     labels = []
     for value, status in zip(values, statuses, strict=True):
@@ -100,13 +110,7 @@ def summarize_serasa(
         raise TypeError("O suporte mínimo deve ser um inteiro positivo.")
     if min_group_size < 1:
         raise ValueError("O suporte mínimo deve ser um inteiro positivo.")
-    identifiers = customers["id_cliente"]
-    if not identifiers.map(pd.api.types.is_scalar).all():
-        raise ValueError("id_cliente deve conter identificadores escalares.")
-    if identifiers.isna().any():
-        raise ValueError("id_cliente não pode conter valores ausentes.")
-    if identifiers.duplicated().any():
-        raise ValueError("id_cliente deve ser único; resolva as duplicatas antes da análise.")
+    _validate_identifiers(customers["id_cliente"])
 
     counts = build_serasa_count_features(customers)
     segments = (
