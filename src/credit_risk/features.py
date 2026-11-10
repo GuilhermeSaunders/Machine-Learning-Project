@@ -97,7 +97,7 @@ def _split_cnae_code(code: object) -> tuple:
 def split_cnae(values: pd.Series) -> pd.DataFrame:
     """Quebra o código CNAE em divisão, grupo, classe e subclasse, como a Praso define.
 
-    Exemplo da especificação (docs/especificacao/04-sugestoes.md): "56.11-2-04" vira
+    Exemplo da especificação (docs/specification/04-suggestions.md): "56.11-2-04" vira
     divisão "56", grupo "56.11", classe "56.11-2" e subclasse "56.11-2-04".
 
     No IBGE o grupo tem 3 dígitos ("56.1"), e o dígito depois do hífen da classe é um
