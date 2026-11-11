@@ -53,18 +53,18 @@ Segmentos com 30 clientes ou mais. "Diferença maior que a margem" indica se a d
 | 1 | 32 | 18 | 56,2 | +24,9 | 17,5 | sim, mas frágil (32 clientes) |
 | 8 | 30 | 8 | 26,7 | −4,7 | 16,2 | não |
 
-Os segmentos 14, 7, 21, 6 e 12 têm menos de 30 clientes cada (73 no total, 20 inadimplentes, cerca de 27 %): as taxas extremas deles (de 0 % a 60 %) se anulam quando juntos e não sustentam conclusão.
+Os segmentos 14, 7, 21, 6 e 12 têm menos de 30 clientes cada (73 no total, 20 inadimplentes, cerca de 27,4%): as taxas extremas deles (de 0 % a 60 %) se anulam quando juntos e não sustentam conclusão.
 
 ![Taxa de inadimplência por segmento. Barras cinza têm menos de 30 clientes; a linha tracejada é a taxa geral.](figures/03-cadastro-exploration/segmento_cliente.png)
 
 ### Idade do CNPJ
 
-A taxa cai de forma contínua com a idade (faixas em dias). Valores lidos do gráfico, aproximados:
+A taxa cai de forma geral com a idade do CNPJ (faixas em dias). Valores lidos do gráfico:
 
-- recém-abertos (até 25 dias): cerca de 57 %;
-- até cerca de 1.300 dias: entre cerca de 30 % e 47 %, em geral acima ou perto da média;
-- de 1.600 a 5.000 dias: entre cerca de 24 % e 29 %, abaixo da média;
-- acima de 5.000 dias: cerca de 11 % e cerca de 6 %, as menores taxas.
+- recém-abertos (até 25 dias): 56,6 %;
+- de 25 a 1.600 dias: entre 26,4 % e 47,5 %;
+- de 1.600 a 5.000 dias: entre 23,7 % e 29,4 %;
+- acima de 5.000 dias: entre 6,2 % e 11,0 %.
 
 Há pequenas oscilações no meio (por exemplo, as faixas de 250 a 350 e de 600 a 750 dias), que podem ser ruído (hipótese). Todas as faixas têm 30 clientes ou mais.
 
@@ -72,23 +72,24 @@ Há pequenas oscilações no meio (por exemplo, as faixas de 250 a 350 e de 600 
 
 ### Capital social
 
-A relação é irregular. Valores lidos do gráfico, aproximados:
+A relação é irregular. Valores lidos da tabela:
 
-- faixas mais baixas: acima ou perto da média, com o pico (cerca de 54 %) na faixa de 1 a 200; a faixa de 0 a 1 fica abaixo desse pico;
-- faixas intermediárias (de 8.000 a 70.000): abaixo da média, entre cerca de 26 % e 30 %, e cerca de 21 % na faixa de 70.000 a 100.000;
-- faixas mais altas (de 100.000 a 1.000.000): voltam a subir, entre cerca de 33 % e 36 %;
-- as duas últimas faixas aparecem sem barra: taxa zero ou valor ausente (hipótese: poucos clientes; conferir na tabela do notebook).
+- faixas mais baixas (até 8.000): entre 31,6 % e 54,5 %;
+- faixas intermediárias (de 8.000 a 70.000): entre 26,5 % e 30,1 %;
+- de 70.000 a 100.000: 20,6 %;
+- de 100.000 a 1.000.000: entre 32,9 % e 36,0 %;
+- acima de 1.000.000: 0 % nas duas faixas, mas com poucos clientes.
 
 ![Taxa de inadimplência por faixa de capital social.](figures/03-cadastro-exploration/capital_social.png)
 
 ### Fonte do cliente
 
-| Fonte | Taxa (aprox.) | Leitura |
+| Fonte | Taxa | Leitura |
 |---|---|---|
-| Fonte 1 | cerca de 27 % | abaixo da média |
-| Fonte 5 | cerca de 37 % | acima da média |
-| Fonte 2 | cerca de 50 % | bem acima da média |
-| Fontes 3 e 4 | cerca de 29 % e 50 % | menos de 30 clientes; sem conclusão |
+| Fonte 1 | 27,3% | abaixo da média |
+| Fonte 5 | 37,5% | acima da média |
+| Fonte 2 | 50,5% | bem acima da média |
+| Fontes 3 e 4 | 28,6% e 50% | apenas 9 clientes; sem conclusão |
 
 ![Taxa de inadimplência por fonte do cliente.](figures/03-cadastro-exploration/fonte_cliente.png)
 
