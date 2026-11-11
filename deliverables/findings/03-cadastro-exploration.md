@@ -95,9 +95,9 @@ A relação é irregular. Valores lidos da tabela:
 
 ### Natureza jurídica
 
-Só dois grupos têm 30 clientes ou mais: o empresário individual (213-5) fica um pouco acima da média, e a sociedade empresária limitada (206-2) fica abaixo dela. Os outros três grupos (230-5, 224-0 e 205-4) têm menos de 30 clientes e taxas extremas, do zero a perto de 100 %. Na figura, os rótulos longos comprimem a área das barras; a tabela do notebook traz os valores.
+Só dois grupos têm 30 clientes ou mais: o empresário individual (213-5) fica um pouco acima da média, e a sociedade empresária limitada (206-2) fica abaixo dela. Os outros três grupos (230-5, 224-0 e 205-4) têm menos de 30 clientes e taxas extremas, do zero (sem barra) a 100 %.
 
-![Taxa de inadimplência por natureza jurídica. Os rótulos longos comprimem a área das barras.](figures/03-cadastro-exploration/natureza_juridica.png)
+![Taxa de inadimplência por natureza jurídica. Barras cinza têm menos de 30 clientes; a linha tracejada é a taxa geral.](figures/03-cadastro-exploration/natureza_juridica.png)
 
 ### UF
 
