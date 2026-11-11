@@ -53,13 +53,13 @@ Segmentos com 30 clientes ou mais. "Diferença maior que a margem" indica se a d
 | 1 | 32 | 18 | 56,2 | +24,9 | 17,5 | sim, mas frágil (32 clientes) |
 | 8 | 30 | 8 | 26,7 | −4,7 | 16,2 | não |
 
-Os segmentos 14, 7, 21, 6 e 12 têm menos de 30 clientes cada (73 no total, 20 inadimplentes, cerca de 27,4%): as taxas extremas deles (de 0 % a 60 %) se anulam quando juntos e não sustentam conclusão.
+Os segmentos 14, 7, 21, 6 e 12 têm menos de 30 clientes cada (73 no total, 20 inadimplentes, 27,4 %): as taxas extremas deles (de 0 % a 60 %) se anulam quando juntos e não sustentam conclusão.
 
 ![Taxa de inadimplência por segmento. Barras cinza têm menos de 30 clientes; a linha tracejada é a taxa geral.](figures/03-cadastro-exploration/segmento_cliente.png)
 
 ### Idade do CNPJ
 
-A taxa cai de forma geral com a idade do CNPJ (faixas em dias). Valores lidos do gráfico:
+A taxa cai de forma geral com a idade do CNPJ (faixas em dias). Valores lidos da tabela:
 
 - recém-abertos (até 25 dias): 56,6 %;
 - de 25 a 1.600 dias: entre 26,4 % e 47,5 %;
@@ -86,10 +86,10 @@ A relação é irregular. Valores lidos da tabela:
 
 | Fonte | Taxa | Leitura |
 |---|---|---|
-| Fonte 1 | 27,3% | abaixo da média |
-| Fonte 5 | 37,5% | acima da média |
-| Fonte 2 | 50,5% | bem acima da média |
-| Fontes 3 e 4 | 28,6% e 50% | apenas 9 clientes; sem conclusão |
+| Fonte 1 | 27,3 % | abaixo da média |
+| Fonte 5 | 37,5 % | acima da média |
+| Fonte 2 | 50,5 % | bem acima da média |
+| Fontes 3 e 4 | 28,6 % e 50 % | apenas 9 clientes; sem conclusão |
 
 ![Taxa de inadimplência por fonte do cliente.](figures/03-cadastro-exploration/fonte_cliente.png)
 
