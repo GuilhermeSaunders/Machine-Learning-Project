@@ -62,11 +62,11 @@ Os segmentos 14, 7, 21, 6 e 12 têm menos de 30 clientes cada (73 no total, 20 i
 A taxa cai de forma geral com a idade do CNPJ (faixas em dias). Valores lidos da tabela:
 
 - recém-abertos (até 25 dias): 56,6 %;
-- de 25 a 1.600 dias: entre 26,4 % e 47,5 %;
+- de 25 a 1.600 dias: entre 30,3 % e 47,5 %;
 - de 1.600 a 5.000 dias: entre 23,7 % e 29,4 %;
-- acima de 5.000 dias: entre 6,2 % e 11,0 %.
+- acima de 5.000 dias: 11,0 % (de 5.000 a 8.000) e 6,2 % (acima de 8.000).
 
-Há pequenas oscilações no meio (por exemplo, as faixas de 250 a 350 e de 600 a 750 dias), que podem ser ruído (hipótese). Todas as faixas têm 30 clientes ou mais.
+Há pequenas oscilações no meio (por exemplo, as faixas de 250 a 350 e de 600 a 750 dias, ambas perto da média), que podem ser ruído (hipótese). Todas as faixas têm 65 clientes ou mais. As duas faixas mais antigas têm poucos inadimplentes (29 e 11), então a taxa exata é frágil, embora ambas fiquem bem abaixo da média.
 
 ![Taxa de inadimplência por faixa de idade do CNPJ, em dias.](figures/03-cadastro-exploration/idade_cnpj.png)
 
