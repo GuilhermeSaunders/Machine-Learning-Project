@@ -10,7 +10,7 @@
 
 ## Resultado em uma frase
 
-Entre as colunas de cadastro analisadas, a idade do CNPJ é a que melhor separa os clientes (a inadimplência cai de forma contínua conforme o CNPJ fica mais antigo), seguida do segmento e da fonte; o capital social tem relação irregular e a `uf` é constante e sai do modelo. São associações, não causas, e o ganho preditivo só será medido pela ROC-AUC na validação cruzada.
+Entre as colunas de cadastro analisadas, a idade do CNPJ é a que melhor separa os clientes (a inadimplência cai de forma geral conforme o CNPJ fica mais antigo), seguida do segmento e da fonte; o capital social tem relação irregular e a `uf` é constante e sai do modelo. São associações, não causas, e o ganho preditivo só será medido pela ROC-AUC na validação cruzada.
 
 ## Pergunta e hipótese
 
@@ -74,7 +74,7 @@ Há pequenas oscilações no meio (por exemplo, as faixas de 250 a 350 e de 600 
 
 A relação é irregular. Valores lidos da tabela:
 
-- faixas mais baixas (até 8.000): entre 31,6 % e 54,5 %;
+- faixas mais baixas (até 8.000): entre 31,6 % e 54,5 %; o valor mais alto vem da faixa de 1 a 200, com só 33 clientes (18 inadimplentes), então é frágil;
 - faixas intermediárias (de 8.000 a 70.000): entre 26,5 % e 30,1 %;
 - de 70.000 a 100.000: 20,6 %;
 - de 100.000 a 1.000.000: entre 32,9 % e 36,0 %;
@@ -105,7 +105,7 @@ Há um único valor na base. A taxa do grupo é a taxa geral, e a coluna não se
 
 ## Análise
 
-- **Idade do CNPJ (hipótese confirmada):** é o sinal mais claro. A tendência é contínua e coincide com o padrão que a Praso descreve no desafio.
+- **Idade do CNPJ (hipótese confirmada):** é o sinal mais claro. A taxa cai de forma geral, com pequenas oscilações, e a tendência coincide com o padrão que a Praso descreve no desafio.
 - **Segmento (sem palpite prévio):** os segmentos grandes se separam da média, com vários acima e vários abaixo. Os resultados mais firmes vêm dos segmentos com mais clientes (16, 18, 5, 19, 3 e 11); os dos segmentos 13 e 1 vêm de poucos clientes ou poucos inadimplentes e são frágeis.
 - **Fonte (sem palpite prévio):** a fonte parece separar os clientes, e a Fonte 2 se destaca. Hipótese: canais diferentes atraem perfis diferentes de risco; os dados não mostram o motivo.
 - **Natureza jurídica (hipótese confirmada, com ressalva):** a sociedade limitada paga melhor que o empresário individual. Hipótese: os MEIs estão no grupo 213-5, mas não verificamos que todos os 213-5 sejam MEI.
