@@ -50,8 +50,8 @@ Regras:
 
    | Arquivo | SHA-256 |
    |---|---|
-   | `customers.csv` | _a preencher pela primeira pessoa que baixar_ |
-   | `orders.csv` | _a preencher pela primeira pessoa que baixar_ |
+   | `customers.csv` | `252423906c7ef1f8b5de13ed9677f176fd28b190a4382988f99397d722709587` |
+   | `orders.csv` | `123ef09483dbbcdecdbe64618df5839151917627f6e9e7ad11df6d6399bd623a` |
 
    Se o hash for diferente, não prossiga: o resultado de vocês não será comparável.
 4. Se um original for corrompido ou apagado, baixe de novo da fonte original, confira o hash e retrave o arquivo.
