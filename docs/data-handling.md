@@ -31,7 +31,7 @@ Tudo dentro de `data/` é ignorado pelo Git (só as pastas são versionadas, via
 
 ## Os originais (`data/raw/`)
 
-Os nomes dos arquivos abaixo são uma proposta; combinem e atualizem aqui.
+Os nomes abaixo são os propostos. Quem baixou os arquivos com nomes em português (`clientes.csv`, `pedidos.csv`) não precisa renomear: o carregamento em `credit_risk.data` (`load_customers`, `load_orders`) aceita os dois. Leia os dados sempre por essas funções, em vez de repetir `pd.read_csv` em cada notebook.
 
 | Arquivo | Conteúdo |
 |---|---|
