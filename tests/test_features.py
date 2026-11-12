@@ -4,6 +4,7 @@ import math
 
 import pandas as pd
 import pytest
+from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder
 
@@ -72,6 +73,7 @@ LEVELS_0111301 = ("01", "01.11", "01.11-3", "01.11-3-01")
         ("01.11-3-01", LEVELS_0111301),  # divisão com zero à esquerda
         (111301, LEVELS_0111301),  # número que perdeu o zero à esquerda
         (111301.0, LEVELS_0111301),  # idem, lido como decimal
+        ("111301", LEVELS_0111301),  # texto só com dígitos que perdeu o zero
     ],
 )
 def test_split_cnae_valid_codes(code, expected):
@@ -80,7 +82,10 @@ def test_split_cnae_valid_codes(code, expected):
     assert tuple(result.iloc[0]) == expected
 
 
-@pytest.mark.parametrize("code", [None, float("nan"), "", "abc", "56.11", "56.11-2-01-99", 1.5])
+@pytest.mark.parametrize(
+    "code",
+    [None, float("nan"), float("inf"), "", "abc", "56.11", "56.11-2-01-99", "56.11-2-0", 1.5],
+)
 def test_split_cnae_invalid_or_missing_becomes_na(code):
     result = split_cnae(pd.Series([code], dtype=object))
     assert result.iloc[0].isna().all()
@@ -146,6 +151,17 @@ def test_rare_grouper_custom_label_index_and_input_untouched():
     assert list(result["x"]) == ["A", "A", "RARO"]
     assert list(result.index) == [5, 6, 7]
     pd.testing.assert_frame_equal(train, original)
+
+
+def test_rare_grouper_accepts_categorical_columns():
+    frame = pd.DataFrame({"cidade": pd.Categorical(["A"] * 40 + ["B"] * 2)})
+    result = RareCategoryGrouper(min_count=30).fit_transform(frame)
+    assert (result["cidade"] == "outros").sum() == 2
+
+
+def test_rare_grouper_transform_before_fit_raises_not_fitted_error():
+    with pytest.raises(NotFittedError):
+        RareCategoryGrouper().transform(pd.DataFrame({"x": ["A"]}))
 
 
 def test_rare_grouper_works_inside_sklearn_pipeline():
