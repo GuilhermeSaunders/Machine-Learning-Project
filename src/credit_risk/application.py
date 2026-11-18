@@ -4,9 +4,9 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
+from credit_risk.features import interval_midpoint
 from credit_risk.platforms import (
     PLATFORM_COLUMNS,
-    _interval_midpoint,
     build_platform_bands,
     build_platform_presence,
 )
@@ -47,11 +47,6 @@ APPLICATION_N_SPLITS = 5
 APPLICATION_RANDOM_STATE = 42
 
 
-def _age_midpoint(value: object) -> float:
-    interval = _interval_midpoint(value)
-    return interval[0] if interval is not None else np.nan
-
-
 def build_application_data(customers: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     """Devolve as dez features e o alvo, alinhados e ordenados pelo ID textual.
 
@@ -72,7 +67,8 @@ def build_application_data(customers: pd.DataFrame) -> tuple[pd.DataFrame, pd.Se
     target = pd.Series(targets, index=ordered.index, name=_TARGET, dtype="int8")
 
     registration = ordered[list(_REGISTRATION_COLUMNS)].copy()
-    registration["idade_cnpj"] = registration["idade_cnpj"].map(_age_midpoint)
+    # interval_midpoint também trata faixas abertas, como "(2400, inf]" (vira 2400).
+    registration["idade_cnpj"] = interval_midpoint(registration["idade_cnpj"])
     serasa = build_serasa_count_features(ordered)[list(_SERASA_COLUMNS)]
     presence = build_platform_presence(ordered)[list(_PRESENCE_COLUMNS)]
     maps_band = build_platform_bands(ordered)[[_MAPS_BAND]]
