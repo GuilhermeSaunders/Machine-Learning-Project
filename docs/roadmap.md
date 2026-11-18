@@ -10,9 +10,9 @@ As tarefas detalhadas, com prazos e responsáveis, estão no [board do Jira](htt
 |---|---|---|---|---|
 | 0 | Setup do repositório e do ambiente | 03/11 a 05/11 | todos | Ambiente rodando em todas as máquinas, CSVs em `data/raw/` |
 | 1 | Estudo dos fundamentos | 03/11 a 14/11 | todos | Comentários "o que aprendi" nas tarefas de estudo do Jira |
-| 2 | Exploração e criação de variáveis | 03/11 a 09/11 | todos (um grupo de colunas cada) | Gráficos e achados em `deliverables/findings/`, funções de variáveis em `src/` |
+| 2 | Exploração e criação de variáveis | 03/11 a 13/11 | todos (um grupo de colunas cada) | Gráficos e achados em `deliverables/findings/`, funções de variáveis em `src/` |
 | 3 | Modelo de aplicação | 10/11 a 16/11 | Matheus + Lucas | Comparação de algoritmos e modelo escolhido (ROC-AUC) |
-| 4 | Modelo comportamental | 10/11 a 16/11 | Guilherme + Daniel | Agregações de pedidos, comparação de algoritmos e modelo escolhido |
+| 4 | Modelo comportamental | 10/11 a 17/11 | Guilherme + Daniel | Agregações de pedidos, comparação de algoritmos e modelo escolhido |
 | 5 | Política de crédito (texto) | 17/11 a 20/11 | cada dupla escreve a parte do seu modelo | Discussão escrita em `deliverables/report/` |
 | 6 | Relatório e slides finais | 21/11 a 24/11 | todos | `deliverables/report/` e `deliverables/slides/` fechados |
 | 7 | Ensaio da apresentação | 25/11 | todos | — |
@@ -43,3 +43,5 @@ As tarefas detalhadas, com prazos e responsáveis, estão no [board do Jira](htt
 - **20/11:** as duplas trocam os textos, revisam a parte da outra e juntam tudo em uma seção única.
 
 > As datas foram ajustadas em 03/11 porque o setup e a exploração inicial ainda não tinham começado. Mudanças de datas ou responsáveis devem ser refletidas aqui e no Jira.
+>
+> **Ajuste de 12/11:** o carregamento dos dados (SCRUM-23), a exploração dos pedidos (SCRUM-24) e a definição do momento da previsão (SCRUM-25) atrasaram, e o modelo comportamental depende deles. Para não comprometer a qualidade, só andou o que está na cadeia dessas tarefas: a exploração (etapa 2) fecha em 13/11; a base de treino do comportamental (SCRUM-31) vai para 14/11, o baseline (SCRUM-32) para 16/11 e a comparação de algoritmos (SCRUM-33) para 17/11, e a etapa 4 fecha em 17/11. A política de crédito (etapa 5), o relatório e os slides (etapa 6) e as apresentações mantêm as datas.
