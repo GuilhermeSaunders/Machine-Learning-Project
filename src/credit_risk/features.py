@@ -7,6 +7,7 @@ import unicodedata
 
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.utils.validation import check_is_fitted
 
 # Um intervalo como "(150, 250]": abre com ( ou [, dois números separados por vírgula
 # e fecha com ) ou ]. Os números podem ser negativos, decimais ou "inf".
@@ -71,14 +72,16 @@ def _cnae_digits(code: object) -> str | None:
     """Reduz um código CNAE aos seus 7 dígitos, ou devolve None se não for um CNAE."""
     # Se o CSV for lido como número, o pandas entrega int ou float (5611201 ou 5611201.0).
     if isinstance(code, numbers.Real) and not isinstance(code, bool):
-        if math.isnan(code) or float(code) != int(code):
+        if math.isnan(code) or math.isinf(code) or float(code) != int(code):
             return None
         code = str(int(code))
     if not isinstance(code, str):
         return None
     digits = re.sub(r"\D", "", code)  # tira pontos, hífens e barras
-    # Lido como número, "01.11-3-01" vira 111301 e perde o zero da frente. Devolvemos o zero.
-    if len(digits) == 6:
+    # Lido como número, "01.11-3-01" vira 111301 e perde o zero da frente. Devolvemos o zero,
+    # mas só quando o texto veio sem pontuação: "56.11-2-0" não perdeu zero, está truncado.
+    bare_number = code.strip().isdigit()
+    if len(digits) == 6 and bare_number:
         digits = "0" + digits
     return digits if len(digits) == 7 else None
 
@@ -148,10 +151,12 @@ class RareCategoryGrouper(TransformerMixin, BaseEstimator):
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        check_is_fitted(self, "frequent_categories_")
         X = pd.DataFrame(X).copy()  # copia para não alterar a tabela original
         for column, frequent in self.frequent_categories_.items():
             keep = X[column].isin(frequent) | X[column].isna()
-            X[column] = X[column].where(keep, self.other_label)
+            # astype("object"): numa coluna category, "outros" não é uma categoria válida.
+            X[column] = X[column].astype("object").where(keep, self.other_label)
         return X
 
     def get_feature_names_out(self, input_features=None):

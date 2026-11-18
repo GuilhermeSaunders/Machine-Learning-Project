@@ -55,7 +55,7 @@ Segmentos com 30 clientes ou mais. "Diferença maior que a margem" indica se a d
 
 Os segmentos 14, 7, 21, 6 e 12 têm menos de 30 clientes cada (73 no total, 20 inadimplentes, 27,4 %): as taxas extremas deles (de 0 % a 60 %) se anulam quando juntos e não sustentam conclusão.
 
-![Taxa de inadimplência por segmento. Barras cinza têm menos de 30 clientes; a linha tracejada é a taxa geral.](figures/03-cadastro-exploration/segmento_cliente.png)
+![Taxa de inadimplência por segmento. Barras cinza têm menos de 30 clientes; a linha tracejada é a taxa geral.](figures/03-registration-exploration/segmento_cliente.png)
 
 ### Idade do CNPJ
 
@@ -68,7 +68,7 @@ A taxa cai de forma geral com a idade do CNPJ (faixas em dias). Valores lidos da
 
 Há pequenas oscilações no meio (por exemplo, as faixas de 250 a 350 e de 600 a 750 dias, ambas perto da média), que podem ser ruído (hipótese). Todas as faixas têm 65 clientes ou mais. As duas faixas mais antigas têm poucos inadimplentes (29 e 11), então a taxa exata é frágil, embora ambas fiquem bem abaixo da média.
 
-![Taxa de inadimplência por faixa de idade do CNPJ, em dias.](figures/03-cadastro-exploration/idade_cnpj.png)
+![Taxa de inadimplência por faixa de idade do CNPJ, em dias.](figures/03-registration-exploration/idade_cnpj.png)
 
 ### Capital social
 
@@ -80,7 +80,7 @@ A relação é irregular. Valores lidos da tabela:
 - de 100.000 a 1.000.000: entre 32,9 % e 36,0 %;
 - acima de 1.000.000: 0 % nas duas faixas, mas com poucos clientes.
 
-![Taxa de inadimplência por faixa de capital social.](figures/03-cadastro-exploration/capital_social.png)
+![Taxa de inadimplência por faixa de capital social.](figures/03-registration-exploration/capital_social.png)
 
 ### Fonte do cliente
 
@@ -91,13 +91,13 @@ A relação é irregular. Valores lidos da tabela:
 | Fonte 2 | 50,5 % | bem acima da média |
 | Fontes 3 e 4 | 28,6 % e 50 % | apenas 9 clientes; sem conclusão |
 
-![Taxa de inadimplência por fonte do cliente.](figures/03-cadastro-exploration/fonte_cliente.png)
+![Taxa de inadimplência por fonte do cliente.](figures/03-registration-exploration/fonte_cliente.png)
 
 ### Natureza jurídica
 
 Só dois grupos têm 30 clientes ou mais: o empresário individual (213-5) fica um pouco acima da média, e a sociedade empresária limitada (206-2) fica abaixo dela. Os outros três grupos (230-5, 224-0 e 205-4) têm menos de 30 clientes e taxas extremas, do zero (sem barra) a 100 %.
 
-![Taxa de inadimplência por natureza jurídica. Barras cinza têm menos de 30 clientes; a linha tracejada é a taxa geral.](figures/03-cadastro-exploration/natureza_juridica.png)
+![Taxa de inadimplência por natureza jurídica. Barras cinza têm menos de 30 clientes; a linha tracejada é a taxa geral.](figures/03-registration-exploration/natureza_juridica.png)
 
 ### UF
 
