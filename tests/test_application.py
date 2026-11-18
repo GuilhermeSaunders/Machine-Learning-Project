@@ -95,3 +95,9 @@ def test_rejects_unusable_target_and_duplicate_ids(customers):
         build_application_data(customers.assign(id_cliente=["001", "001"]))
     with pytest.raises(ValueError, match="pelo menos cinco exemplos"):
         application_splits(pd.Series([0] * 10 + [1] * 4))
+
+
+def test_open_ended_cnpj_age_band_keeps_the_known_limit(customers):
+    data = customers.assign(idade_cnpj=["(2400, inf]", "(10, 30]"])
+    features, _ = build_application_data(data)
+    assert features["idade_cnpj"].tolist() == [20.0, 2400.0]
