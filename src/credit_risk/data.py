@@ -74,7 +74,18 @@ def _check_unique(values: pd.Series, column: str, name: str) -> None:
         raise ValueError(f"A tabela de {name} tem {repeated} valores repetidos em {column}.")
 
 
-def load_customers(path: str | Path | None = None, *, raw_dir: Path = RAW_DIR) -> pd.DataFrame:
+def find_customers_file(raw_dir: Path = RAW_DIR) -> Path:
+    """Localiza a base de clientes, dando preferência ao nome em inglês."""
+    return _find_raw_file(CUSTOMERS_FILENAMES, raw_dir)
+
+
+def load_customers(
+    path: str | Path | None = None,
+    *,
+    raw_dir: Path = RAW_DIR,
+    columns: Sequence[str] | None = None,
+    as_text: bool = False,
+) -> pd.DataFrame:
     """Lê a tabela de clientes (aplicação), com o alvo `inadimplente`.
 
     Sem `path`, procura `customers.csv` e depois `clientes.csv` em `raw_dir`.
@@ -83,12 +94,25 @@ def load_customers(path: str | Path | None = None, *, raw_dir: Path = RAW_DIR) -
     esquerda (como "01.11-3-01") perderiam o zero e deixariam de bater com a hierarquia do CNAE.
     Os demais tipos são os que o pandas infere; faixas como "(150-250]" ficam como texto.
 
+    `columns` permite ler apenas as colunas solicitadas e deve incluir `id_cliente` para
+    conferência de duplicatas. `as_text=True` preserva os valores como texto, inclusive zeros
+    à esquerda no ID, para reproduzir a ordenação usada pelo modelo de aplicação.
+
     Levanta `FileNotFoundError` se o arquivo não existe e `ValueError` se faltam colunas ou se
     `id_cliente` se repete (o que duplicaria linhas em qualquer junção com os pedidos).
     """
-    csv_path = Path(path) if path is not None else _find_raw_file(CUSTOMERS_FILENAMES, raw_dir)
-    customers = pd.read_csv(csv_path, dtype={"cnae_codigo": str})
-    _check_columns(customers, CUSTOMER_COLUMNS, "clientes")
+    if columns is not None and "id_cliente" not in columns:
+        raise ValueError("Inclua id_cliente na seleção de colunas da tabela de clientes.")
+
+    csv_path = Path(path) if path is not None else find_customers_file(raw_dir)
+    customers = pd.read_csv(
+        csv_path,
+        encoding="utf-8-sig",
+        usecols=columns,
+        dtype="string" if as_text else {"cnae_codigo": str},
+    )
+    if columns is None:
+        _check_columns(customers, CUSTOMER_COLUMNS, "clientes")
     _check_unique(customers["id_cliente"], "id_cliente", "clientes")
     return customers
 
