@@ -10,11 +10,11 @@
 <!--
 NOTAS DE UNIÃO (apagar antes da entrega)
 - Seção 2: texto da SCRUM-34 ainda não existe. Colar aqui quando chegar e conferir o checklist abaixo.
-- Seções 3 a 5: vêm de `credit-policy-behavioral.md` (PR #16). A seção 3 é o texto original; as
-  seções 4 e 5 ainda precisam receber os itens específicos de clientes novos.
-- Ajustes sugeridos na revisão do #16 e ainda não aplicados: "a melhor informação de crédito que
-  existe" (seção 3.1), "ordena melhor" com a condição da população (3.1), mínimo de 2 pedidos como
-  escolha a validar (3.2, item 2) e histórico antigo pesando menos como hipótese (3.2, item 5).
+- Seções 3 a 5: vêm de `credit-policy-behavioral.md` (PR #16). As seções 4 e 5 ainda precisam
+  receber os itens específicos de clientes novos.
+- Ajustes da revisão do #16 já aplicados na seção 3: "informação de crédito muito valiosa" (3.1),
+  "um pouco melhor" com a condição da população (3.1), mínimo de 2 pedidos como escolha a validar
+  (3.2, item 2) e histórico antigo pesando menos como hipótese (3.2, item 5).
 - Depois da união, `credit-policy-behavioral.md` pode ser removido para não haver duas versões.
 -->
 
@@ -52,21 +52,21 @@ Pontos que a seção deve cobrir, para a união ficar equilibrada com a seção 
 
 ## 3. Clientes recorrentes (modelo comportamental)
 
-*Texto original da SCRUM-35 (PR #16), sem alterações de conteúdo.*
+*Texto da SCRUM-35 (PR #16), com 4 ajustes de redação da revisão (ver notas no início).*
 
 ### 3.1. O que o modelo comportamental acrescenta
 
-O modelo de aplicação decide o crédito de quem acabou de se cadastrar, só com o que se sabe antes do primeiro pedido (Receita, Serasa, iFood e Google Maps). Depois que o cliente começa a comprar, a Praso passa a ter a melhor informação de crédito que existe sobre ele: **como ele paga a própria Praso**.
+O modelo de aplicação decide o crédito de quem acabou de se cadastrar, só com o que se sabe antes do primeiro pedido (Receita, Serasa, iFood e Google Maps). Depois que o cliente começa a comprar, a Praso passa a ter uma informação de crédito muito valiosa sobre ele: **como ele paga a própria Praso**.
 
-O modelo comportamental soma esse histórico às variáveis de aplicação: número de pedidos, valores e, principalmente, a **intensidade dos atrasos**, que foi o sinal mais forte da exploração (relatório 04). Na nossa validação, ele ordena os clientes recorrentes melhor do que as variáveis de aplicação sozinhas (relatório 06). Por isso, para quem já tem histórico, ele deve ser o **score principal**.
+O modelo comportamental soma esse histórico às variáveis de aplicação: número de pedidos, valores e, principalmente, a **intensidade dos atrasos**, que foi o sinal mais forte da exploração (relatório 04). Na nossa validação, ele ordena os clientes recorrentes um pouco melhor do que as variáveis de aplicação sozinhas (relatório 06). O ganho é moderado (+0,041 de ROC-AUC) e vale para clientes com 2 pedidos ou mais, sem usar o último pedido. Por isso, para quem já tem histórico, ele deve ser o **score principal**.
 
 ### 3.2. Como os dois modelos convivem ao longo da vida do cliente
 
 1. **Cadastro.** O modelo de aplicação decide se o cliente recebe crédito e com qual limite e prazo iniciais. Como ainda não há histórico, esse limite deve ser conservador.
-2. **Primeiros pedidos.** Com um pedido só, não há histórico suficiente: o nosso modelo comportamental foi treinado com clientes de 2 pedidos ou mais. Nesse período vale o score de aplicação, junto com regras simples (por exemplo, não liberar um novo pedido com um pagamento atrasado em aberto).
+2. **Primeiros pedidos.** Com um pedido só, consideramos que não há histórico suficiente: o nosso modelo comportamental foi treinado com clientes de 2 pedidos ou mais. Esse mínimo é uma escolha nossa, não um limite comprovado de quando o histórico basta, e deve ser validado. Nesse período vale o score de aplicação, junto com regras simples (por exemplo, não liberar um novo pedido com um pagamento atrasado em aberto).
 3. **Cliente recorrente.** A partir do histórico mínimo, o score comportamental passa a decidir limite, prazo e bloqueio. Como ele já inclui as variáveis de aplicação, não é preciso combinar dois scores: o comportamental *contém* o de aplicação e acrescenta o histórico.
 4. **Atualização contínua.** O score é recalculado a cada pedido pago ou vencido e periodicamente, com os dados da Serasa reconsultados. Assim, o limite acompanha o cliente: sobe quando ele paga bem e cai quando ele começa a atrasar ou é negativado.
-5. **Cliente que some e volta.** O desafio define "ativo" como quem comprou nos últimos 30 dias. Depois de muito tempo sem comprar, o histórico envelhece e a situação do negócio pode ter mudado. Na volta, o cliente é reavaliado com os dados de aplicação atualizados e o histórico antigo pesa menos (por exemplo, com um limite de retorno mais próximo do inicial).
+5. **Cliente que some e volta.** O desafio define "ativo" como quem comprou nos últimos 30 dias. Depois de muito tempo sem comprar, o histórico envelhece e a situação do negócio pode ter mudado. Na volta, o cliente é reavaliado com os dados de aplicação atualizados e o histórico antigo pesa menos (por exemplo, com um limite de retorno mais próximo do inicial). Essa é uma hipótese razoável, mas não a testamos: nossos resultados não mostram quanto o histórico antigo perde valor.
 
 ### 3.3. Como o score vira decisão
 
