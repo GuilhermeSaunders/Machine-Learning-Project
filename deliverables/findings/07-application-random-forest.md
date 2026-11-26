@@ -5,8 +5,8 @@
 | **Autor(es)** | Matheus Menezes |
 | **Data** | 2026-11-19 |
 | **Etapa** | modelo de aplicação |
-| **Status** | rascunho (falta registrar o commit da execução com o XGBoost) |
-| **Notebook / commit** | `notebooks/06-application-random-forest.ipynb` · branch `matheus/application-forest` · commit da execução com Random Forest e regressão logística: `2cd2650` (2026-11-26); commit da execução com o XGBoost: a registrar |
+| **Status** | concluído |
+| **Notebook / commit** | `notebooks/06-application-random-forest.ipynb` · branch `matheus/application-forest` · commit `50a03c5` (execução de 2026-11-26 com a regressão logística, a Random Forest e o XGBoost) |
 
 ## Resultado em uma frase
 
@@ -107,7 +107,7 @@ O custo de usar árvores em vez da regressão é a interpretabilidade: a regress
 - [x] Integrar o baseline da SCRUM-29 ao notebook (`build_baseline_pipeline()`) e fazer o notebook salvar a figura.
 - [x] Executar o notebook com o CSV original, conferir o SHA-256 e verificar que as médias e as diferenças por fold reproduzem o relatório (execução de 2026-11-26).
 - [x] Gerar a figura comparativa das curvas ROC e incluí-la no relatório.
-- [ ] **[PENDENTE: fechamento]** Commitar o XGBoost (módulo, testes, notebook, figura de três curvas e este relatório), registrar o hash desse commit no cabeçalho, mudar o status para "concluído" e conferir que o notebook foi commitado sem saídas.
+- [x] Commitar o XGBoost (módulo, testes, notebook e figura de três curvas), registrar o hash desse commit (`50a03c5`) no cabeçalho, mudar o status para "concluído" e conferir que o notebook foi commitado sem saídas.
 
 ## Como reproduzir
 

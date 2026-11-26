@@ -5,8 +5,8 @@
 | **Autor(es)** | Lucas (revisão: Matheus) |
 | **Data** | 2026-11-25 |
 | **Etapa** | modelo de aplicação (SCRUM-29) |
-| **Status** | rascunho (falta só registrar o hash do commit no fechamento) |
-| **Notebook / commit** | `python -m credit_risk.application_baseline` · branch `scrum-29` |
+| **Status** | concluído |
+| **Notebook / commit** | `python -m credit_risk.application_baseline` · baseline no commit `713dde3` (branch `scrum-29`); comparação com a Random Forest e o XGBoost no commit `50a03c5` (relatório 07) |
 
 ## Resultado em uma frase
 
