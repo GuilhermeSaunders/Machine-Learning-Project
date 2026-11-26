@@ -5,12 +5,12 @@
 | **Autor(es)** | Matheus Menezes |
 | **Data** | 2026-11-19 |
 | **Etapa** | modelo de aplicação |
-| **Status** | rascunho |
+| **Status** | rascunho (falta só registrar a versão do código no fechamento) |
 | **Notebook / commit** | `notebooks/06-application-random-forest.ipynb` · branch `matheus/application-forest` |
 
 ## Resultado em uma frase
 
-A Random Forest atingiu **ROC-AUC de 0,763324 ± 0,029746** em cinco folds estratificados, usando 3.000 registros; **[PENDENTE — SCRUM-29: informar a diferença de ROC-AUC para a regressão logística e a escolha final do modelo após a comparação nos mesmos folds]**.
+A Random Forest atingiu **ROC-AUC de 0,763324 ± 0,029746** em cinco folds estratificados, usando 3.000 registros, cerca de 0,020 acima da regressão logística (0,743488 ± 0,028615) e à frente dela nos cinco folds; por isso, **a Random Forest é o modelo escolhido para a aplicação**, com a ressalva de que o ganho é moderado e o modelo é menos interpretável.
 
 ## Pergunta e hipótese
 
@@ -24,30 +24,41 @@ A Random Forest atingiu **ROC-AUC de 0,763324 ± 0,029746** em cinco folds estra
 - **Modelo e hiperparâmetros:** Random Forest com 200 árvores, mínimo de cinco amostras por folha, `max_features="sqrt"` e `random_state=42`. O tamanho mínimo da folha limita partições com poucos exemplos. Os parâmetros foram definidos antes da avaliação, sem ajuste pelos scores de validação.
 - **Validação:** validação cruzada estratificada com cinco folds, embaralhamento e `random_state=42`; cerca de 80% para treino e 20% para validação em cada rodada.
 - **Métrica:** ROC-AUC calculada com as probabilidades de inadimplência na validação de cada fold, reportada como média ± desvio padrão populacional (`ddof=0`).
-- **Referência de comparação (baseline):** regressão logística de Lucas. **[PENDENTE — SCRUM-29: conectar o pipeline completo e avaliá-lo no mesmo CSV, com as mesmas dez variáveis e divisões]**.
+- **Referência de comparação (baseline):** regressão logística da SCRUM-29 (`credit_risk.application_baseline`, relatório 08), com as mesmas dez variáveis e os mesmos folds (`application_splits`, cinco folds, `random_state=42`). A regressão logística usa imputação, agrupamento de categorias raras, one-hot e padronização dentro do `Pipeline`, com `C=1` e sem busca de hiperparâmetros.
 
 ## Resultados
 
 | Variante | ROC-AUC (média ± desvio) | Observação |
 |---|---|---|
-| Baseline — regressão logística | **[PENDENTE — SCRUM-29: média ± desvio]** | Aguardando integração e avaliação do baseline de Lucas |
+| Baseline — regressão logística | 0,743488 ± 0,028615 | Mesmos folds e variáveis; reexecutada no notebook |
 | Este experimento — Random Forest | **0,763324 ± 0,029746** | Executada nos 3.000 registros |
 
-As ROC-AUC da Random Forest nos folds 1 a 5 foram, respectivamente: **0,759760; 0,775053; 0,795013; 0,708215; 0,778578**.
+ROC-AUC por fold e diferença entre os modelos:
 
-**[PENDENTE — SCRUM-29: registrar a ROC-AUC da regressão logística em cada fold, calcular as diferenças por fold (floresta − regressão) e a diferença entre as médias]**.
+| Fold | Regressão logística | Random Forest | Diferença (floresta − regressão) |
+|---|---|---|---|
+| 1 | 0,739994 | 0,759760 | +0,019766 |
+| 2 | 0,756991 | 0,775053 | +0,018062 |
+| 3 | 0,774382 | 0,795013 | +0,020631 |
+| 4 | 0,690566 | 0,708215 | +0,017649 |
+| 5 | 0,755506 | 0,778578 | +0,023071 |
+| **Média ± desvio** | **0,743488 ± 0,028615** | **0,763324 ± 0,029746** | **+0,019836** |
+
+A diferença entre as médias é de cerca de 0,020. Os números acima foram obtidos na execução do notebook, e a regressão logística reproduz o resultado do relatório 08.
 
 A curva ROC apresentada na execução reúne as previsões das partes de validação: cada registro contribui com uma previsão produzida quando estava fora do treino. A média da tabela é calculada separadamente entre os folds e não representa a ROC-AUC de todas as previsões reunidas.
 
-**[PENDENTE — SCRUM-29: gerar e inserir a figura `figures/07-application-random-forest/roc-comparison.png`, com título “Curvas ROC das previsões de validação”, eixo horizontal “Taxa de falsos positivos”, eixo vertical “Taxa de verdadeiros positivos” e legenda indicando a comparação dos modelos com a referência aleatória]**.
+![Curvas ROC das previsões de validação: regressão logística, Random Forest e referência aleatória](figures/07-application-random-forest/roc-comparison.png)
 
 ## Análise
 
 A Random Forest apresentou ROC-AUC superior à referência aleatória de 0,5 nos cinco folds, indicando capacidade de ordenar o risco de inadimplência dentro da base avaliada. O maior resultado ocorreu no fold 3 e o menor no fold 4. Essa variação reforça a necessidade de observar todas as divisões, além da média.
 
-A hipótese de superioridade sobre a regressão logística permanece em aberto, pois o baseline não estava conectado na execução apresentada.
+A hipótese de superioridade sobre a regressão logística foi confirmada na base avaliada: a Random Forest teve a maior ROC-AUC nos cinco folds, e a regressão logística em nenhum. A vantagem varia pouco entre as divisões, de +0,017 a +0,023, e não está concentrada em um único fold.
 
-**[PENDENTE — SCRUM-29: comparar as diferenças por fold, informar em quantas divisões cada modelo obteve maior ROC-AUC e verificar se a vantagem se repete ou está concentrada em uma única divisão]**.
+A diferença entre as médias (≈ 0,020) é menor que o desvio entre folds (≈ 0,029 a 0,030), e isso, isoladamente, não bastaria para apontar um vencedor. A comparação fold a fold muda a leitura: os dois modelos ficam mais baixos no fold 4 e mais altos no fold 3, ou seja, a dificuldade de cada divisão afeta os dois de forma parecida, e a diferença entre eles é estável. Por isso a vantagem não parece resultado de uma divisão favorável.
+
+Um ganho de cerca de 0,02 de ROC-AUC é moderado. Em termos práticos, a floresta ordena melhor os pares "inadimplente × adimplente", mas não muda de forma radical a qualidade da ordenação. Isso é um ponto a favor da regressão logística, que é mais simples de explicar e de justificar para a Praso.
 
 ## Limitações e riscos
 
@@ -55,17 +66,25 @@ A validação cruzada mede o desempenho dentro da base disponível. As variávei
 
 A ROC-AUC avalia a ordenação do risco ao longo dos limiares: não representa percentual de acertos, não demonstra calibração das probabilidades e não define um limiar de decisão. O desvio padrão descreve a dispersão entre folds; não é um intervalo de confiança nem comprova, isoladamente, diferença estatística entre modelos.
 
-Os hiperparâmetros foram fixados antes da avaliação, sem busca de configurações. A comparação e a escolha final dependem da SCRUM-29. Caso a escolha seja feita com esses mesmos folds, o desempenho reportado continuará sendo o da validação usada na seleção, sem avaliação independente posterior.
+Os hiperparâmetros foram fixados antes da avaliação, sem busca de configurações. A escolha do modelo usa os mesmos folds em que o desempenho foi medido, então o resultado reportado é o da validação usada na seleção, sem avaliação independente posterior. Os folds também compartilham dados de treino entre si, de modo que "a floresta ganhou em 5 de 5" não é um teste estatístico formal.
 
 ## Decisão e próximos passos
 
-A escolha final do modelo permanece pendente da comparação com a regressão logística.
+**Decisão: usar a Random Forest como modelo de aplicação.** Justificativa:
 
-- [ ] **[PENDENTE — SCRUM-29: integração]** Lucas disponibiliza o pipeline completo da regressão logística; Matheus importa a função na seção **Modelos avaliados** do notebook e substitui `baseline_pipeline = None` pela chamada correspondente, incluindo o pré-processamento.
-- [ ] **[PENDENTE — SCRUM-29: execução comparativa]** Matheus confere o SHA-256 e executa todas as células, avaliando os dois pipelines no mesmo CSV, com as mesmas dez variáveis e divisões. Registrar a ROC-AUC por fold, a média e o desvio de cada modelo, além das diferenças por fold e entre as médias.
-- [ ] **[PENDENTE — SCRUM-29: análise e escolha]** Matheus e Lucas definem o modelo e justificam a escolha considerando a diferença de ROC-AUC, sua consistência entre folds, a variabilidade e a simplicidade de interpretação. Completar os resultados, a análise e o resultado em uma frase.
-- [ ] **[PENDENTE — SCRUM-29: figura]** Matheus salva o gráfico comparativo em `deliverables/findings/figures/07-application-random-forest/roc-comparison.png` e inclui a figura no relatório.
-- [ ] **[PENDENTE — SCRUM-29: fechamento]** Matheus registra a data e a versão do código da execução comparativa, atualiza o status, salva o notebook sem saídas e inclui no último commit a integração, o relatório concluído e a figura.
+- ela teve ROC-AUC maior que a regressão logística nos cinco folds (média 0,763 contra 0,743);
+- a vantagem é consistente entre os folds, e não depende de uma única divisão;
+- o desvio entre folds é praticamente o mesmo nos dois modelos (≈ 0,03), então ela não é mais instável;
+- a métrica que define o projeto é a ROC-AUC, e o critério combinado de desempate (preferir o modelo mais simples) só vale quando a diferença está dentro do ruído, o que não é o caso aqui.
+
+O custo da escolha é a interpretabilidade: a regressão logística explica o efeito de cada variável de forma direta, e a floresta, não. Se a Praso exigir justificar cada decisão de crédito, vale reavaliar a regressão logística, já que a perda é de cerca de 0,02 de ROC-AUC. O XGBoost ainda não foi avaliado; se entrar na comparação, a escolha final deve ser revista com os mesmos folds.
+
+- [x] Obter a ROC-AUC da regressão logística nos mesmos folds (relatório 08, SCRUM-29) e comparar com a Random Forest.
+- [x] Analisar as diferenças por fold e registrar a escolha do modelo.
+- [x] Integrar o baseline da SCRUM-29 ao notebook (`build_baseline_pipeline()`) e fazer o notebook salvar a figura.
+- [x] Executar o notebook com o CSV original, conferir o SHA-256 e verificar que as médias e as diferenças por fold reproduzem o relatório (execução de 2026-11-26).
+- [x] Gerar a figura comparativa das curvas ROC e incluí-la no relatório.
+- [ ] **[PENDENTE: fechamento]** Registrar a versão do código da execução (hash do commit), atualizar o status para "concluído" e conferir que o notebook foi commitado sem saídas.
 
 ## Como reproduzir
 
@@ -75,12 +94,14 @@ uv run --locked jupyter lab
 
 # Abrir notebooks/06-application-random-forest.ipynb.
 # Conferir o arquivo e seu SHA-256 e executar as células em ordem.
-# O notebook gera a curva ROC da Random Forest.
+# O notebook compara a regressão logística e a Random Forest nos mesmos folds
+# e salva figures/07-application-random-forest/roc-comparison.png.
 
 # Para obter as métricas da Random Forest no terminal:
 uv run --locked python -m credit_risk.application_forest
 
-# [PENDENTE — SCRUM-29]
-# Após conectar o baseline, repetir a execução completa do notebook
-# para produzir a comparação e concluir o relatório.
+# Para obter as métricas da regressão logística (SCRUM-29, branch scrum-29):
+uv run python -m credit_risk.application_baseline
+
+# Executar o notebook inteiro com o CSV original para gerar a figura.
 ```
