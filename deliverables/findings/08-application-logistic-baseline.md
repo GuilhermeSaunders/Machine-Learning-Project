@@ -5,7 +5,7 @@
 | **Autor(es)** | Lucas (revisão: Matheus) |
 | **Data** | 2026-11-25 |
 | **Etapa** | modelo de aplicação (SCRUM-29) |
-| **Status** | rascunho (falta só o tamanho da base, marcado com `[PREENCHER]`) |
+| **Status** | rascunho (falta só registrar o hash do commit no fechamento) |
 | **Notebook / commit** | `python -m credit_risk.application_baseline` · branch `scrum-29` |
 
 ## Resultado em uma frase
@@ -44,7 +44,8 @@ A regressão logística, usando só variáveis disponíveis antes do cadastro, c
 |---|---|---|
 | Acaso | 0,500 | referência |
 | **Regressão logística (baseline)** | **0,743 ± 0,029** | 10 variáveis de aplicação, 5 folds |
-| Random Forest (relatório 07) | 0,763 ± 0,030 | Mesmos folds e variáveis; vence nos 5 folds |
+| Random Forest (relatório 07) | 0,763 ± 0,030 | Mesmos folds e variáveis; vence a regressão nos 5 folds |
+| XGBoost (relatório 07) | 0,764 ± 0,026 | Mesmos folds e variáveis; vence a regressão nos 5 folds; empata com a Random Forest |
 
 ROC-AUC de cada fold (mesmos folds dos outros modelos de aplicação):
 
@@ -52,7 +53,9 @@ ROC-AUC de cada fold (mesmos folds dos outros modelos de aplicação):
 |---|---|---|---|---|---|
 | Regressão logística | 0,740 | 0,757 | 0,774 | 0,691 | 0,756 |
 | Random Forest | 0,760 | 0,775 | 0,795 | 0,708 | 0,779 |
+| XGBoost | 0,752 | 0,782 | 0,787 | 0,720 | 0,782 |
 | Diferença (floresta − regressão) | +0,020 | +0,018 | +0,021 | +0,018 | +0,023 |
+| Diferença (XGBoost − regressão) | +0,012 | +0,025 | +0,013 | +0,029 | +0,027 |
 
 ## Análise
 
@@ -60,7 +63,7 @@ ROC-AUC de cada fold (mesmos folds dos outros modelos de aplicação):
 - **O resultado é estável entre folds.** Os cinco valores ficam entre 0,691 e 0,774, e o desvio de 0,029 é cerca de 4% da média. Nenhum fold chega perto do acaso, então o resultado não depende de uma divisão de sorte.
 - **O fold 4 é o mais baixo (0,691).** Ele fica cerca de 0,05 abaixo da média, e o fold 3 é o mais alto (0,774). Com ~1/5 da base em cada validação, essa variação é compatível com o acaso da divisão. A comparação com a Random Forest mostra que o fold 4 é "mais difícil" para os dois modelos: ela também tem o menor valor nele (0,708) e o maior no fold 3 (0,795).
 - **Consequência para a comparação de modelos:** como o desvio é 0,029, diferenças de média menores que isso entre a logística e outro algoritmo não bastam, sozinhas, para dizer que um é melhor. O que ajuda é olhar fold a fold: se um modelo ganha em todos os folds, a vantagem é mais confiável do que se ganhar em apenas alguns.
-- **Comparação com a Random Forest (relatório 07):** a Random Forest teve ROC-AUC média de 0,763 contra 0,743 da regressão logística, cerca de 0,020 a mais, e ficou à frente nos cinco folds (diferenças de +0,018 a +0,023). A diferença entre as médias é menor que o desvio entre folds (≈ 0,03), mas isso não basta para tratá-la como empate: os dois modelos oscilam juntos de um fold para o outro (ambos pior no 4 e melhor no 3), e a diferença entre eles varia pouco. É o critério fold a fold descrito acima, e a vantagem se repete em todas as divisões. Os folds compartilham dados de treino e foram usados também para a escolha, então isso não é um teste estatístico formal. O ganho é moderado e o custo é a interpretabilidade, que é melhor na regressão logística. O relatório 07 escolhe a Random Forest para o modelo de aplicação.
+- **Comparação com a Random Forest (relatório 07):** a Random Forest teve ROC-AUC média de 0,763 contra 0,743 da regressão logística, cerca de 0,020 a mais, e ficou à frente nos cinco folds (diferenças de +0,018 a +0,023). A diferença entre as médias é menor que o desvio entre folds (≈ 0,03), mas isso não basta para tratá-la como empate: os dois modelos oscilam juntos de um fold para o outro (ambos pior no 4 e melhor no 3), e a diferença entre eles varia pouco. É o critério fold a fold descrito acima, e a vantagem se repete em todas as divisões. Os folds compartilham dados de treino e foram usados também para a escolha, então isso não é um teste estatístico formal. O ganho é moderado e o custo é a interpretabilidade, que é melhor na regressão logística. O XGBoost também ficou à frente da regressão logística nos cinco folds (média 0,764, diferenças de +0,012 a +0,029), e empatou com a Random Forest (diferença média de 0,001, com o vencedor mudando de fold para fold). Pelo critério de preferir o mais simples em caso de empate, o relatório 07 mantém a Random Forest para o modelo de aplicação, com o XGBoost como alternativa equivalente.
 
 ## Limitações e riscos
 
@@ -75,7 +78,7 @@ ROC-AUC de cada fold (mesmos folds dos outros modelos de aplicação):
 - [x] Rodar o comando abaixo e registrar a ROC-AUC (feito em 2026-11-25).
 - [x] Preencher o nº de clientes e a taxa de inadimplentes na seção Setup.
 - [x] Atualizar o relatório 07 (Random Forest) com este baseline e as diferenças por fold.
-- [ ] Escolher o modelo de aplicação final comparando regressão logística, Random Forest e XGBoost nos mesmos folds; em caso de empate dentro do desvio entre folds, preferir o mais simples. Feito para regressão logística × Random Forest (relatório 07 escolhe a Random Forest); o XGBoost ainda não foi avaliado.
+- [x] Escolher o modelo de aplicação final comparando regressão logística, Random Forest e XGBoost nos mesmos folds; em caso de empate dentro do desvio entre folds, preferir o mais simples. Feito no relatório 07: as árvores superam a regressão, Random Forest e XGBoost empatam, e a escolha é a Random Forest.
 
 ## Como reproduzir
 
