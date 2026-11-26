@@ -5,8 +5,8 @@
 | **Autor(es)** | Matheus Menezes |
 | **Data** | 2026-11-19 |
 | **Etapa** | modelo de aplicação |
-| **Status** | rascunho (falta só registrar a versão do código no fechamento) |
-| **Notebook / commit** | `notebooks/06-application-random-forest.ipynb` · branch `matheus/application-forest` |
+| **Status** | concluído |
+| **Notebook / commit** | `notebooks/06-application-random-forest.ipynb` · branch `matheus/application-forest` · commit `2cd2650` (execução de 2026-11-26) |
 
 ## Resultado em uma frase
 
@@ -20,6 +20,7 @@ A Random Forest atingiu **ROC-AUC de 0,763324 ± 0,029746** em cinco folds estra
 ## Setup
 
 - **Dados:** `data/raw/clientes.csv`; SHA-256: `252423906c7ef1f8b5de13ed9677f176fd28b190a4382988f99397d722709587`. Foram avaliados **3.000 registros**, com **940 inadimplentes (31,33%)**. O alvo é `inadimplente` (`1` para sim). A preparação usa todos os registros da base válida. O carregador procura `customers.csv` e depois `clientes.csv` em `data/raw/`.
+  - **Atenção ao hash:** a execução comparativa de 2026-11-26 (regressão logística, figura e tabela por fold) usou um `clientes.csv` com SHA-256 `8a324a7996331ae6c2b6bf228dc09d7deeca8c41203417a107a7e2e0bda0ee28`, diferente do hash oficial em `docs/data-handling.md`. As ROC-AUC da Random Forest dessa execução coincidiram com as da primeira, feita com o hash acima, o que indica o mesmo conteúdo, mas a equivalência entre os dois arquivos ainda precisa ser confirmada pelo time.
 - **Variáveis:** dez entradas da base compartilhada: idade do CNPJ, segmento, fonte, natureza jurídica, presença e contagem de negativações, sócio negativado, presença no iFood, presença no Google Maps e faixa de quantidade de avaliações no Maps. A idade do CNPJ usa o ponto médio de faixas fechadas e o limite conhecido de faixas abertas. A mediana preenche ausências numéricas. A codificação one-hot agrupa categorias de cadastro com menos de 30 ocorrências no treino e preserva as faixas do Maps, incluindo `Ausente`. Essas transformações são ajustadas apenas no treino de cada fold.
 - **Modelo e hiperparâmetros:** Random Forest com 200 árvores, mínimo de cinco amostras por folha, `max_features="sqrt"` e `random_state=42`. O tamanho mínimo da folha limita partições com poucos exemplos. Os parâmetros foram definidos antes da avaliação, sem ajuste pelos scores de validação.
 - **Validação:** validação cruzada estratificada com cinco folds, embaralhamento e `random_state=42`; cerca de 80% para treino e 20% para validação em cada rodada.
@@ -54,7 +55,7 @@ A curva ROC apresentada na execução reúne as previsões das partes de valida�
 
 A Random Forest apresentou ROC-AUC superior à referência aleatória de 0,5 nos cinco folds, indicando capacidade de ordenar o risco de inadimplência dentro da base avaliada. O maior resultado ocorreu no fold 3 e o menor no fold 4. Essa variação reforça a necessidade de observar todas as divisões, além da média.
 
-A hipótese de superioridade sobre a regressão logística foi confirmada na base avaliada: a Random Forest teve a maior ROC-AUC nos cinco folds, e a regressão logística em nenhum. A vantagem varia pouco entre as divisões, de +0,017 a +0,023, e não está concentrada em um único fold.
+A hipótese de superioridade sobre a regressão logística foi confirmada na base avaliada: a Random Forest teve a maior ROC-AUC nos cinco folds, e a regressão logística em nenhum. A vantagem varia pouco entre as divisões, de +0,018 a +0,023, e não está concentrada em um único fold.
 
 A diferença entre as médias (≈ 0,020) é menor que o desvio entre folds (≈ 0,029 a 0,030), e isso, isoladamente, não bastaria para apontar um vencedor. A comparação fold a fold muda a leitura: os dois modelos ficam mais baixos no fold 4 e mais altos no fold 3, ou seja, a dificuldade de cada divisão afeta os dois de forma parecida, e a diferença entre eles é estável. Por isso a vantagem não parece resultado de uma divisão favorável.
 
@@ -84,7 +85,7 @@ O custo da escolha é a interpretabilidade: a regressão logística explica o ef
 - [x] Integrar o baseline da SCRUM-29 ao notebook (`build_baseline_pipeline()`) e fazer o notebook salvar a figura.
 - [x] Executar o notebook com o CSV original, conferir o SHA-256 e verificar que as médias e as diferenças por fold reproduzem o relatório (execução de 2026-11-26).
 - [x] Gerar a figura comparativa das curvas ROC e incluí-la no relatório.
-- [ ] **[PENDENTE: fechamento]** Registrar a versão do código da execução (hash do commit), atualizar o status para "concluído" e conferir que o notebook foi commitado sem saídas.
+- [x] Registrar a versão do código da execução (commit `2cd2650`), atualizar o status para "concluído" e conferir que o notebook foi commitado sem saídas.
 
 ## Como reproduzir
 
