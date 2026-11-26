@@ -2,8 +2,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold
+from sklearn.base import BaseEstimator
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
+from credit_risk.data import load_customers
 from credit_risk.features import interval_midpoint
 from credit_risk.platforms import (
     PLATFORM_COLUMNS,
@@ -81,10 +84,15 @@ def build_application_data(customers: pd.DataFrame) -> tuple[pd.DataFrame, pd.Se
     return features.astype(dtypes), target
 
 
-def load_application_data(path: str | Path) -> tuple[pd.DataFrame, pd.Series]:
-    """Carrega apenas as colunas necessárias do CSV original, sem alterá-lo."""
+def load_application_data(path: str | Path | None = None) -> tuple[pd.DataFrame, pd.Series]:
+    """Carrega as colunas necessárias da base oficial ou de um CSV indicado."""
     try:
-        customers = pd.read_csv(path, encoding="utf-8-sig", usecols=_SOURCE_COLUMNS, dtype="string")
+        customers = load_customers(path, columns=_SOURCE_COLUMNS, as_text=True)
+    except FileNotFoundError:
+        raise ValueError(
+            "Base de aplicação não encontrada. Confira o caminho do CSV de clientes ou coloque "
+            "customers.csv ou clientes.csv em data/raw/."
+        ) from None
     except (OSError, ValueError):
         raise ValueError(
             "Não foi possível carregar a base de aplicação. Confira caminho, formato e colunas."
@@ -104,3 +112,28 @@ def application_splits(target: pd.Series) -> tuple[tuple[np.ndarray, np.ndarray]
         n_splits=APPLICATION_N_SPLITS, shuffle=True, random_state=APPLICATION_RANDOM_STATE
     )
     return tuple(splitter.split(np.zeros(len(target)), target))
+
+
+def evaluate_application_model(
+    estimator: BaseEstimator, features: pd.DataFrame, target: pd.Series
+) -> tuple[np.ndarray, np.ndarray]:
+    """Retorna a ROC-AUC por fold e as probabilidades de validação na ordem da base.
+
+    O estimador deve implementar ``predict_proba``. Cada probabilidade vem do
+    pipeline ajustado sem o respectivo registro. Mantenha esse vetor em memória.
+    """
+    if not features.index.equals(target.index):
+        raise ValueError("As entradas e o alvo devem ter o mesmo índice e a mesma ordem.")
+
+    folds = application_splits(target)
+    # O alvo validado tem classes 0 e 1. A segunda coluna é a probabilidade de 1.
+    probabilities = cross_val_predict(
+        estimator, features, target, cv=folds, method="predict_proba"
+    )[:, 1]
+    scores = np.array(
+        [
+            roc_auc_score(target.iloc[validation], probabilities[validation])
+            for _, validation in folds
+        ]
+    )
+    return scores, probabilities
