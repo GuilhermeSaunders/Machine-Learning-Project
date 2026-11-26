@@ -15,11 +15,16 @@ A regressão logística, usando só variáveis disponíveis antes do cadastro, c
 ## Pergunta e hipótese
 
 - **Pergunta:** com as 10 variáveis de aplicação, um modelo linear simples já ordena os clientes novos melhor que o acaso (ROC-AUC 0,5)? Quanto?
-- **Hipótese:** sim. Negativações, idade do CNPJ e presença nas plataformas são sinais de risco esperados, e tendências simples favorecem um modelo linear. Esperamos um ganho moderado, não um valor próximo de 1, porque os dados anteriores ao cadastro são limitados. `[Confira com os relatórios 02 e 03 se a exploração sustenta isso e ajuste o texto.]`
+- **Hipótese:** sim. Negativações, idade do CNPJ e presença nas plataformas são sinais de risco esperados, e tendências simples favorecem um modelo linear. Esperamos um ganho moderado, não um valor próximo de 1, porque os dados anteriores ao cadastro são limitados.
+- **O que a exploração anterior sustenta:**
+  - **Negativações: sustenta bem** (relatório 01). A taxa é de 27,9% sem negativação e 44,2% com, e cresce em faixas de contagem (27,9%, 39,6%, 42,7% e 52,1%). Ter algum sócio negativado separa ainda mais (22,1% contra 41,5%).
+  - **Idade do CNPJ: sustenta** (relatório 03). A taxa cai em geral conforme o CNPJ fica mais antigo, de 56,6% nos recém-abertos a 6,2% acima de 8.000 dias, com pequenas oscilações no meio.
+  - **Presença nas plataformas: sustenta só em parte** (relatório 02). A direção é a esperada (26,7% e 26,0% contra 32,0% e 31,7%, cerca de 5 a 6 p.p. a menos), mas a diferença é de significância limítrofe e não controla o segmento. No Google Maps ela se concentra nos clientes com 200 ou mais avaliações (14,1%), e as avaliações do iFood não mostram padrão claro.
+  - **"Tendências simples favorecem um modelo linear": só em parte.** Negativações e idade do CNPJ têm tendência quase monotônica, mas há efeitos concentrados em faixas (Google Maps 200+) e relações irregulares, como o capital social (relatório 03), que não entra nesta versão. Isso é compatível com o resultado do relatório 07, em que a Random Forest superou a regressão logística nos cinco folds.
 
 ## Setup
 
-- **Dados:** `data/raw/clientes.csv` (SHA-256 em `docs/data-handling.md`), lido por `credit_risk.application.load_application_data`. `[PREENCHER: nº de clientes e nº/taxa de inadimplentes]`.
+- **Dados:** `data/raw/clientes.csv` (SHA-256 em `docs/data-handling.md`), lido por `credit_risk.application.load_application_data`. Foram avaliados **3.000 clientes**, com **940 inadimplentes (31,33%)**; os mesmos números do relatório 07, que usa o mesmo carregador.
 - **Variáveis (10, todas conhecidas antes do cadastro; nada da tabela de pedidos):**
   - **cadastro:** `idade_cnpj` (faixa convertida no ponto médio; faixa aberta usa o limite conhecido), `segmento_cliente`, `fonte_cliente`, `natureza_juridica`;
   - **Serasa:** `serasa_tem_negativacao`, `serasa_contagem_negativacoes`, `serasa_socio_tem_negativacao`;
@@ -39,20 +44,23 @@ A regressão logística, usando só variáveis disponíveis antes do cadastro, c
 |---|---|---|
 | Acaso | 0,500 | referência |
 | **Regressão logística (baseline)** | **0,743 ± 0,029** | 10 variáveis de aplicação, 5 folds |
+| Random Forest (relatório 07) | 0,763 ± 0,030 | Mesmos folds e variáveis; vence nos 5 folds |
 
 ROC-AUC de cada fold (mesmos folds dos outros modelos de aplicação):
 
-| Fold 1 | Fold 2 | Fold 3 | Fold 4 | Fold 5 |
-|---|---|---|---|---|
-| 0,740 | 0,757 | 0,774 | 0,691 | 0,756 |
+| | Fold 1 | Fold 2 | Fold 3 | Fold 4 | Fold 5 |
+|---|---|---|---|---|---|
+| Regressão logística | 0,740 | 0,757 | 0,774 | 0,691 | 0,756 |
+| Random Forest | 0,760 | 0,775 | 0,795 | 0,708 | 0,779 |
+| Diferença (floresta − regressão) | +0,020 | +0,018 | +0,021 | +0,018 | +0,023 |
 
 ## Análise
 
 - **A hipótese se confirmou.** Com só 10 variáveis disponíveis antes do cadastro, a ROC-AUC média de 0,743 fica bem acima do acaso (0,5) e longe de 1. Em termos práticos, o modelo ordena os clientes de forma útil, mas ainda erra bastante: dá para separar a maior parte dos pares "inadimplente × adimplente", não todos. É um ganho moderado, como esperado para dados anteriores ao cadastro.
 - **O resultado é estável entre folds.** Os cinco valores ficam entre 0,691 e 0,774, e o desvio de 0,029 é cerca de 4% da média. Nenhum fold chega perto do acaso, então o resultado não depende de uma divisão de sorte.
-- **O fold 4 é o mais baixo (0,691).** Ele fica cerca de 0,05 abaixo da média, e o fold 3 é o mais alto (0,774). Com ~1/5 da base em cada validação, essa variação é compatível com o acaso da divisão. Para saber se o fold 4 é "mais difícil" para qualquer modelo, ou só para a logística, compare com os outros algoritmos nos mesmos folds.
+- **O fold 4 é o mais baixo (0,691).** Ele fica cerca de 0,05 abaixo da média, e o fold 3 é o mais alto (0,774). Com ~1/5 da base em cada validação, essa variação é compatível com o acaso da divisão. A comparação com a Random Forest mostra que o fold 4 é "mais difícil" para os dois modelos: ela também tem o menor valor nele (0,708) e o maior no fold 3 (0,795).
 - **Consequência para a comparação de modelos:** como o desvio é 0,029, diferenças de média menores que isso entre a logística e outro algoritmo não bastam, sozinhas, para dizer que um é melhor. O que ajuda é olhar fold a fold: se um modelo ganha em todos os folds, a vantagem é mais confiável do que se ganhar em apenas alguns.
-- **Comparação com a Random Forest (relatório 07):** pendente. Ela depende de a branch `matheus/application-forest` entrar na `main`, e deve ser registrada nos dois relatórios.
+- **Comparação com a Random Forest (relatório 07):** a Random Forest teve ROC-AUC média de 0,763 contra 0,743 da regressão logística, cerca de 0,020 a mais, e ficou à frente nos cinco folds (diferenças de +0,018 a +0,023). A diferença entre as médias é menor que o desvio entre folds (≈ 0,03), mas isso não basta para tratá-la como empate: os dois modelos oscilam juntos de um fold para o outro (ambos pior no 4 e melhor no 3), e a diferença entre eles varia pouco. É o critério fold a fold descrito acima, e a vantagem se repete em todas as divisões. Os folds compartilham dados de treino e foram usados também para a escolha, então isso não é um teste estatístico formal. O ganho é moderado e o custo é a interpretabilidade, que é melhor na regressão logística. O relatório 07 escolhe a Random Forest para o modelo de aplicação.
 
 ## Limitações e riscos
 
@@ -65,9 +73,9 @@ ROC-AUC de cada fold (mesmos folds dos outros modelos de aplicação):
 ## Decisão e próximos passos
 
 - [x] Rodar o comando abaixo e registrar a ROC-AUC (feito em 2026-11-25).
-- [ ] Preencher o nº de clientes e a taxa de inadimplentes na seção Setup.
-- [ ] Atualizar os campos `[PENDENTE — SCRUM-29]` do relatório 07 (Random Forest) com este baseline e as diferenças por fold.
-- [ ] Escolher o modelo de aplicação final comparando regressão logística, Random Forest e XGBoost nos mesmos folds; em caso de empate dentro do desvio entre folds, preferir o mais simples.
+- [x] Preencher o nº de clientes e a taxa de inadimplentes na seção Setup.
+- [x] Atualizar o relatório 07 (Random Forest) com este baseline e as diferenças por fold.
+- [ ] Escolher o modelo de aplicação final comparando regressão logística, Random Forest e XGBoost nos mesmos folds; em caso de empate dentro do desvio entre folds, preferir o mais simples. Feito para regressão logística × Random Forest (relatório 07 escolhe a Random Forest); o XGBoost ainda não foi avaliado.
 
 ## Como reproduzir
 
