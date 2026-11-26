@@ -87,7 +87,7 @@ O modelo comportamental soma esse histórico às variáveis de aplicação: núm
 
 1. **Cadastro.** O modelo de aplicação decide se o cliente recebe crédito e com qual limite e prazo iniciais. Como ainda não há histórico, esse limite deve ser conservador.
 2. **Primeiros pedidos.** Com um pedido só, consideramos que não há histórico suficiente: o nosso modelo comportamental foi treinado com clientes de 2 pedidos ou mais. Esse mínimo é uma escolha nossa, não um limite comprovado de quando o histórico basta, e deve ser validado. Nesse período vale o score de aplicação, junto com regras simples (por exemplo, não liberar um novo pedido com um pagamento atrasado em aberto).
-3. **Cliente recorrente.** A partir do histórico mínimo, o score comportamental passa a decidir limite, prazo e bloqueio. Como ele já inclui as variáveis de aplicação, não é preciso combinar dois scores: o comportamental *contém* o de aplicação e acrescenta o histórico.
+3. **Cliente recorrente.** A partir do histórico mínimo, o score comportamental passa a decidir limite, prazo e bloqueio. Como ele já inclui as variáveis de aplicação, não é preciso combinar dois scores: o comportamental usa as mesmas informações do cadastro e acrescenta o histórico.
 4. **Atualização contínua.** O score é recalculado a cada pedido pago ou vencido e periodicamente, com os dados da Serasa reconsultados. Assim, o limite acompanha o cliente: sobe quando ele paga bem e cai quando ele começa a atrasar ou é negativado.
 5. **Cliente que some e volta.** O desafio define "ativo" como quem comprou nos últimos 30 dias. Depois de muito tempo sem comprar, o histórico envelhece e a situação do negócio pode ter mudado. Na volta, o cliente é reavaliado com os dados de aplicação atualizados e o histórico antigo pesa menos (por exemplo, com um limite de retorno mais próximo do inicial). Essa é uma hipótese razoável, mas não a testamos: nossos resultados não mostram quanto o histórico antigo perde valor.
 
@@ -110,24 +110,18 @@ Três princípios orientam a tabela:
 
 ## 4. O que considerar além do risco
 
-*Base: seção 4 da SCRUM-35. Acrescentar os itens que valem para clientes novos.*
-
 - **Perda esperada, não só probabilidade.** O que importa é o risco vezes a exposição (o limite em aberto). Um cliente de risco médio com limite pequeno pode custar menos do que um de risco baixo com limite muito alto. Para isso, o score precisa ser **calibrado**: a ROC-AUC mede só a ordenação, não se o "10% de chance" é mesmo 10%.
 - **Valor do cliente.** Frequência de compra, margem e potencial de crescimento. Bloquear um bom cliente por excesso de cautela também custa: é receita perdida, e ele pode ir para a concorrência.
 - **Concentração.** Exposição grande em um mesmo segmento, cidade ou região aumenta o risco de perdas ao mesmo tempo (por exemplo, numa crise local).
 - **Explicabilidade.** A regressão logística, o modelo escolhido no comportamental, permite dizer ao cliente e à equipe por que o limite mudou (por exemplo, "os atrasos recentes aumentaram"). Isso facilita a cobrança e a confiança no sistema.
-
 - **Cliente novo, sem histórico.** O custo de recusar um bom cliente que ainda não tem histórico é a receita perdida e a concorrência, e ele nunca vira dado para o modelo. É o argumento para condições intermediárias (limite pequeno, pagamento antecipado) em vez de recusa seca, na seção 2.2.
 
 ## 5. Cuidados para aplicar os modelos
 
-*Base: seção 5 da SCRUM-35. Acrescentar os cuidados do modelo de aplicação.*
-
 - **Usar só o que já se sabe no momento da decisão.** Em produção, os agregados devem usar apenas pedidos já pagos ou vencidos. O atraso de um pedido que ainda não venceu é desconhecido e não pode entrar como "em dia". É a mesma preocupação com vazamento que nos levou a tirar o último pedido no treino (relatório 05).
-- **A ordenação é modesta.** O modelo ordena melhor que o acaso e melhor que só os dados de aplicação, mas está longe de separar perfeitamente. Por isso ele não deve ser o único critério: regras duras e revisão humana continuam valendo para os limites mais altos.
+- **A ordenação é modesta.** Os dois modelos ordenam melhor que o acaso, e o comportamental melhor que só os dados de aplicação, mas nenhum chega perto de separar perfeitamente. Por isso o score não deve ser o único critério: regras duras e revisão humana continuam valendo para os limites mais altos.
 - **Viés de seleção.** O modelo só aprende com clientes que receberam crédito. Quem foi bloqueado não gera histórico, e o modelo nunca descobre se o bloqueio estava certo. Uma pequena parcela de decisões fora da regra (um grupo de controle) ajuda a medir isso.
 - **A política muda o comportamento.** Reduzir o limite ou o prazo pode, por si só, alterar como o cliente paga. Por isso a taxa de inadimplência e a ROC-AUC por faixa devem ser acompanhadas mês a mês, e o modelo retreinado quando o desempenho cair.
 - **Momento da previsão em aberto.** Treinamos com uma hipótese conservadora sobre o último pedido de cada cliente. Se a Praso confirmar como a inadimplência foi registrada, o modelo deve ser refeito com a definição correta antes de ir para produção.
-
 - **Os números dos dois modelos não são comparáveis diretamente.** A ROC-AUC do modelo de aplicação (0,763) vem dos 3.000 clientes. A do comportamental (0,707) vem só dos 662 clientes com 2 pedidos ou mais. Na mesma população de 662, o modelo de aplicação com regressão logística tem 0,666 (relatório 06), e o comportamental o supera em cerca de 0,04. Quem lê as duas cifras lado a lado pode concluir, erradamente, que o modelo de aplicação é melhor.
 - **Resultados medidos na própria base.** As variáveis e os modelos foram escolhidos olhando os mesmos dados em que o desempenho foi medido. Antes de usar em produção, vale confirmar em dados novos.
