@@ -1,0 +1,78 @@
+# 08 — Modelo de aplicação: baseline de regressão logística
+
+| | |
+|---|---|
+| **Autor(es)** | Lucas (revisão: Matheus) |
+| **Data** | 2026-11-25 |
+| **Etapa** | modelo de aplicação (SCRUM-29) |
+| **Status** | rascunho (falta só o tamanho da base, marcado com `[PREENCHER]`) |
+| **Notebook / commit** | `python -m credit_risk.application_baseline` · branch `scrum-29` |
+
+## Resultado em uma frase
+
+A regressão logística, usando só variáveis disponíveis antes do cadastro, chega a ROC-AUC de **0,743 ± 0,029** em 5 folds estratificados. Esse é o número que os outros algoritmos do modelo de aplicação (Random Forest, XGBoost) precisam superar.
+
+## Pergunta e hipótese
+
+- **Pergunta:** com as 10 variáveis de aplicação, um modelo linear simples já ordena os clientes novos melhor que o acaso (ROC-AUC 0,5)? Quanto?
+- **Hipótese:** sim. Negativações, idade do CNPJ e presença nas plataformas são sinais de risco esperados, e tendências simples favorecem um modelo linear. Esperamos um ganho moderado, não um valor próximo de 1, porque os dados anteriores ao cadastro são limitados. `[Confira com os relatórios 02 e 03 se a exploração sustenta isso e ajuste o texto.]`
+
+## Setup
+
+- **Dados:** `data/raw/clientes.csv` (SHA-256 em `docs/data-handling.md`), lido por `credit_risk.application.load_application_data`. `[PREENCHER: nº de clientes e nº/taxa de inadimplentes]`.
+- **Variáveis (10, todas conhecidas antes do cadastro; nada da tabela de pedidos):**
+  - **cadastro:** `idade_cnpj` (faixa convertida no ponto médio; faixa aberta usa o limite conhecido), `segmento_cliente`, `fonte_cliente`, `natureza_juridica`;
+  - **Serasa:** `serasa_tem_negativacao`, `serasa_contagem_negativacoes`, `serasa_socio_tem_negativacao`;
+  - **plataformas:** `esta_no_ifood`, `esta_no_google_maps` e a faixa de avaliações do Google Maps (`google_maps_avaliacoes_faixa`).
+  - As variáveis estão em `credit_risk.application.APPLICATION_FEATURES`; um teste confere que nenhuma coluna de pedidos entra.
+- **Modelo (`credit_risk.modeling.build_pipeline("regressao_logistica", ...)`):** tudo dentro de um `Pipeline`, reajustado do zero no treino de cada fold:
+  - **numéricas:** imputação pela mediana, com indicador de ausência, e padronização. A escala importa porque a regularização da logística penaliza coeficientes de variáveis em escalas diferentes de modo desigual;
+  - **categóricas:** categorias com menos de 30 clientes no treino viram "outros" (evita aprender ruído de categorias raras), nulos viram "ausente" e o resultado é codificado em one-hot (categorias novas na validação são ignoradas);
+  - **classificador:** `LogisticRegression(max_iter=2000)`, com a regularização L2 padrão do scikit-learn (`C=1`). Hiperparâmetros fixos, sem busca.
+- **Validação:** validação cruzada estratificada com 5 folds, embaralhada, `random_state=42` (`credit_risk.application.application_splits`). Estratificar mantém a proporção de inadimplentes em cada fold, o que importa porque as classes são desbalanceadas. Os folds são os mesmos de todos os modelos de aplicação, então as comparações são linha a linha.
+- **Métrica:** ROC-AUC calculada com a probabilidade de inadimplência na validação de cada fold; reportamos a média e o desvio entre folds (desvio populacional, `ddof=0`, como em `summarize_auc`). Escolhemos a ROC-AUC porque o que importa é ordenar bem os clientes, não acertar um limiar de decisão.
+- **Referência de comparação:** o acaso (ROC-AUC 0,5). Este é o próprio baseline.
+
+## Resultados
+
+| Variante | ROC-AUC (média ± desvio) | Observação |
+|---|---|---|
+| Acaso | 0,500 | referência |
+| **Regressão logística (baseline)** | **0,743 ± 0,029** | 10 variáveis de aplicação, 5 folds |
+
+ROC-AUC de cada fold (mesmos folds dos outros modelos de aplicação):
+
+| Fold 1 | Fold 2 | Fold 3 | Fold 4 | Fold 5 |
+|---|---|---|---|---|
+| 0,740 | 0,757 | 0,774 | 0,691 | 0,756 |
+
+## Análise
+
+- **A hipótese se confirmou.** Com só 10 variáveis disponíveis antes do cadastro, a ROC-AUC média de 0,743 fica bem acima do acaso (0,5) e longe de 1. Em termos práticos, o modelo ordena os clientes de forma útil, mas ainda erra bastante: dá para separar a maior parte dos pares "inadimplente × adimplente", não todos. É um ganho moderado, como esperado para dados anteriores ao cadastro.
+- **O resultado é estável entre folds.** Os cinco valores ficam entre 0,691 e 0,774, e o desvio de 0,029 é cerca de 4% da média. Nenhum fold chega perto do acaso, então o resultado não depende de uma divisão de sorte.
+- **O fold 4 é o mais baixo (0,691).** Ele fica cerca de 0,05 abaixo da média, e o fold 3 é o mais alto (0,774). Com ~1/5 da base em cada validação, essa variação é compatível com o acaso da divisão. Para saber se o fold 4 é "mais difícil" para qualquer modelo, ou só para a logística, compare com os outros algoritmos nos mesmos folds.
+- **Consequência para a comparação de modelos:** como o desvio é 0,029, diferenças de média menores que isso entre a logística e outro algoritmo não bastam, sozinhas, para dizer que um é melhor. O que ajuda é olhar fold a fold: se um modelo ganha em todos os folds, a vantagem é mais confiável do que se ganhar em apenas alguns.
+- **Comparação com a Random Forest (relatório 07):** pendente. Ela depende de a branch `matheus/application-forest` entrar na `main`, e deve ser registrada nos dois relatórios.
+
+## Limitações e riscos
+
+- **Vazamento:** só entram variáveis conhecidas antes do cadastro, e imputação, agrupamento de raras, codificação e escala são ajustados só no treino (dentro do `Pipeline`). Um teste confere que a mediana imputada vem do treino.
+- **Validação interna:** a ROC-AUC mede o desempenho dentro desta base. As variáveis foram escolhidas a partir da exploração da mesma base, então o número não é uma medida em amostra independente.
+- **O que a ROC-AUC não diz:** ela avalia a ordenação do risco, não a calibração das probabilidades nem um limiar de aprovação. O desvio entre folds descreve dispersão; não é intervalo de confiança nem prova, sozinho, diferença entre modelos.
+- **Variáveis fora do modelo:** `uf`, `municipio`, `cnae_codigo`, `capital_social` e `serasa_credores` não entram nesta versão (fora do contrato compartilhado das 10 variáveis). Podem melhorar o modelo em um experimento futuro.
+- **Hiperparâmetros fixos:** sem busca, para evitar overfitting na seleção com uma base pequena.
+
+## Decisão e próximos passos
+
+- [x] Rodar o comando abaixo e registrar a ROC-AUC (feito em 2026-11-25).
+- [ ] Preencher o nº de clientes e a taxa de inadimplentes na seção Setup.
+- [ ] Atualizar os campos `[PENDENTE — SCRUM-29]` do relatório 07 (Random Forest) com este baseline e as diferenças por fold.
+- [ ] Escolher o modelo de aplicação final comparando regressão logística, Random Forest e XGBoost nos mesmos folds; em caso de empate dentro do desvio entre folds, preferir o mais simples.
+
+## Como reproduzir
+
+```bash
+uv run python -m credit_risk.application_baseline
+# imprime a ROC-AUC de cada fold e grava deliverables/findings/tables/08-application-logistic-baseline.csv
+# (local: *.csv fica fora do Git)
+```
