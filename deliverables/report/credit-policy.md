@@ -5,13 +5,14 @@
 | **Autor(es)** | Matheus + Lucas (clientes novos), Guilherme + Daniel (clientes recorrentes); união: Daniel |
 | **Data** | 2026-11-19 |
 | **Tarefa** | SCRUM-34, SCRUM-35 e SCRUM-36 |
-| **Status** | rascunho da união. A seção 2 espera o texto da SCRUM-34 |
+| **Status** | rascunho da união. A seção 2 é um rascunho do Daniel, a revisar por Lucas e Matheus |
 
 <!--
 NOTAS DE UNIÃO (apagar antes da entrega)
-- Seção 2: texto da SCRUM-34 ainda não existe. Colar aqui quando chegar e conferir o checklist abaixo.
-- Seções 3 a 5: vêm de `credit-policy-behavioral.md` (PR #16). As seções 4 e 5 ainda precisam
-  receber os itens específicos de clientes novos.
+- Seção 2: rascunho do Daniel, porque o texto da SCRUM-34 não chegou. Lucas e Matheus revisam e
+  substituem o que quiserem. Os números vêm dos relatórios 06, 07 e 08.
+- Seções 3 a 5: vêm de `credit-policy-behavioral.md` (PR #16). Nas seções 4 e 5 entraram um item
+  de clientes novos e dois cuidados (comparação entre populações e medição na mesma base).
 - Ajustes da revisão do #16 já aplicados na seção 3: "informação de crédito muito valiosa" (3.1),
   "um pouco melhor" com a condição da população (3.1), mínimo de 2 pedidos como escolha a validar
   (3.2, item 2) e histórico antigo pesando menos como hipótese (3.2, item 5).
@@ -38,17 +39,39 @@ Os dois modelos medem o risco com a mesma métrica (ROC-AUC, que avalia a ordena
 
 ## 2. Clientes novos (modelo de aplicação)
 
-<!-- PENDENTE: texto da SCRUM-34 (Lucas e Matheus). Colar aqui. -->
+<!-- RASCUNHO escrito por Daniel como ponto de partida, porque o texto da SCRUM-34 não chegou.
+     Lucas e Matheus: substituam ou corrijam à vontade. -->
 
-**[A PREENCHER — SCRUM-34]**
+*Rascunho da união, a ser revisado por Lucas e Matheus (SCRUM-34).*
 
-Pontos que a seção deve cobrir, para a união ficar equilibrada com a seção 3:
+### 2.1. O que o modelo de aplicação faz
 
-- Como o score de aplicação vira decisão para quem acabou de se cadastrar (aprovar, recusar, limite e prazo iniciais).
-- Por que o limite inicial deve ser conservador, já que ainda não há histórico.
-- O que fazer com as faixas intermediárias do score (aprovar com limite menor, pedir mais informação, pagamento antecipado nos primeiros pedidos).
-- O que considerar além do risco ao aprovar (perda esperada, valor do cliente, crescimento, concentração).
-- As limitações do modelo de aplicação, com o resultado da comparação de algoritmos (SCRUM-29 e 30).
+Quando um varejista se cadastra, a Praso ainda não sabe como ele paga. O modelo de aplicação usa só o que existe **antes do primeiro pedido**: idade do CNPJ, segmento, fonte e natureza jurídica do cadastro, negativações da Serasa e presença no iFood e no Google Maps (relatórios 01 a 03).
+
+Na nossa validação, o modelo escolhido (Random Forest, com o XGBoost como alternativa equivalente) chegou a ROC-AUC de 0,763, contra 0,743 da regressão logística (relatórios 07 e 08). Isso quer dizer que ele ordena os clientes de forma útil, mas não perfeita: separa a maior parte dos pares "inadimplente × adimplente", e não todos. Por isso o score deve **ordenar e orientar**, e não decidir sozinho.
+
+### 2.2. Como o score vira decisão
+
+Sem números de corte, a lógica é a mesma da seção 3.3, com uma diferença: como ainda não há histórico, o objetivo é **limitar o que se arrisca enquanto o cliente prova que paga**.
+
+| Faixa de risco | Decisão no cadastro |
+|---|---|
+| Baixo | Aprova, com limite e prazo iniciais padrão |
+| Médio | Aprova com limite menor ou prazo mais curto, e acompanha os primeiros pedidos de perto |
+| Alto | Aprova só com pagamento antecipado ou à vista nos primeiros pedidos, ou pede mais informação (por exemplo, uma consulta adicional) |
+| Muito alto | Não aprova crédito a prazo no cadastro. O cliente pode comprar à vista e ser reavaliado depois |
+
+Três ideias orientam a tabela:
+
+- **Recusar custa caro, e recusar errado custa mais que parece.** Um bom cliente recusado não gera histórico, e o modelo nunca descobre que errou (ver viés de seleção, na seção 5). Por isso, na faixa alta, vale preferir uma condição mais segura (pagamento antecipado, limite pequeno) a um "não" seco.
+- **Limite inicial conservador.** Com um modelo de ordenação moderada e sem histórico, o limite do primeiro pedido deve ser pequeno e subir só conforme os pedidos são pagos. É a mesma "escada" da seção 3.3.
+- **Passagem para o comportamental.** Quando o cliente acumula histórico suficiente, o score comportamental assume (seção 3.2). O modelo de aplicação continua útil para quem ainda tem poucos pedidos e para reavaliar quem volta depois de muito tempo.
+
+### 2.3. O que o modelo não sabe
+
+- **Só enxerga o que foi cadastrado e consultado.** Dados de cadastro e de bureau dizem pouco sobre o comportamento de pagamento, e o ganho sobre o acaso é moderado.
+- **Explicabilidade.** O modelo de árvores (Random Forest) ordena melhor que a regressão logística, mas é mais difícil de explicar a um cliente recusado ou a quem toma a decisão. A perda ao voltar para a regressão logística é de cerca de 0,02 de ROC-AUC (relatório 07). Se a Praso precisar justificar cada decisão de crédito, essa troca de desempenho por clareza vale ser avaliada.
+- **Poucas variáveis, sem ajuste fino.** Foram usadas 10 variáveis e hiperparâmetros fixos, sem busca. Os números mostram o que esse conjunto simples alcança, não o limite de cada algoritmo.
 
 ## 3. Clientes recorrentes (modelo comportamental)
 
@@ -94,7 +117,7 @@ Três princípios orientam a tabela:
 - **Concentração.** Exposição grande em um mesmo segmento, cidade ou região aumenta o risco de perdas ao mesmo tempo (por exemplo, numa crise local).
 - **Explicabilidade.** A regressão logística, o modelo escolhido no comportamental, permite dizer ao cliente e à equipe por que o limite mudou (por exemplo, "os atrasos recentes aumentaram"). Isso facilita a cobrança e a confiança no sistema.
 
-<!-- PENDENTE: itens específicos de clientes novos (SCRUM-34), por exemplo o custo de recusar um bom cliente que ainda não tem histórico. -->
+- **Cliente novo, sem histórico.** O custo de recusar um bom cliente que ainda não tem histórico é a receita perdida e a concorrência, e ele nunca vira dado para o modelo. É o argumento para condições intermediárias (limite pequeno, pagamento antecipado) em vez de recusa seca, na seção 2.2.
 
 ## 5. Cuidados para aplicar os modelos
 
@@ -106,4 +129,5 @@ Três princípios orientam a tabela:
 - **A política muda o comportamento.** Reduzir o limite ou o prazo pode, por si só, alterar como o cliente paga. Por isso a taxa de inadimplência e a ROC-AUC por faixa devem ser acompanhadas mês a mês, e o modelo retreinado quando o desempenho cair.
 - **Momento da previsão em aberto.** Treinamos com uma hipótese conservadora sobre o último pedido de cada cliente. Se a Praso confirmar como a inadimplência foi registrada, o modelo deve ser refeito com a definição correta antes de ir para produção.
 
-<!-- PENDENTE: cuidados do modelo de aplicação (SCRUM-34). -->
+- **Os números dos dois modelos não são comparáveis diretamente.** A ROC-AUC do modelo de aplicação (0,763) vem dos 3.000 clientes. A do comportamental (0,707) vem só dos 662 clientes com 2 pedidos ou mais. Na mesma população de 662, o modelo de aplicação com regressão logística tem 0,666 (relatório 06), e o comportamental o supera em cerca de 0,04. Quem lê as duas cifras lado a lado pode concluir, erradamente, que o modelo de aplicação é melhor.
+- **Resultados medidos na própria base.** As variáveis e os modelos foram escolhidos olhando os mesmos dados em que o desempenho foi medido. Antes de usar em produção, vale confirmar em dados novos.
