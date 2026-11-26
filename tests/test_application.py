@@ -3,10 +3,12 @@
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.dummy import DummyClassifier
 
 from credit_risk.application import (
     application_splits,
     build_application_data,
+    evaluate_application_model,
     load_application_data,
 )
 
@@ -36,7 +38,8 @@ def customers():
 
 def test_load_application_data_keeps_only_agreed_features_and_aligns_target(customers, tmp_path):
     path = tmp_path / "synthetic_customers.csv"
-    customers.to_csv(path, index=False, encoding="utf-8-sig")
+    # "002" vem antes de "10" como texto. A inferência numérica mudaria a ordenação textual.
+    customers.assign(id_cliente=["10", "002"]).to_csv(path, index=False, encoding="utf-8-sig")
 
     features, target = load_application_data(path)
 
@@ -101,3 +104,16 @@ def test_open_ended_cnpj_age_band_keeps_the_known_limit(customers):
     data = customers.assign(idade_cnpj=["(2400, inf]", "(10, 30]"])
     features, _ = build_application_data(data)
     assert features["idade_cnpj"].tolist() == [20.0, 2400.0]
+
+
+def test_evaluation_keeps_out_of_fold_probabilities_in_row_order():
+    target = pd.Series([0] * 13 + [1] * 7, index=range(10, 30))
+    features = pd.DataFrame({"idade_cnpj": range(20)}, index=target.index)
+
+    scores, probabilities = evaluate_application_model(DummyClassifier(), features, target)
+
+    # DummyClassifier usa a proporção do treino. Ela varia entre estes folds.
+    assert np.unique(probabilities).size == 2
+    for train, validation in application_splits(target):
+        np.testing.assert_allclose(probabilities[validation], target.iloc[train].mean())
+    np.testing.assert_allclose(scores, np.repeat(0.5, 5))

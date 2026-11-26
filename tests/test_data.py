@@ -52,6 +52,18 @@ def test_customers_ids_are_integers_and_interval_columns_stay_as_text(tmp_path):
     assert customers.loc[0, "idade_cnpj"] == "(150-250]"
 
 
+def test_customers_can_read_only_selected_columns_and_keep_text_ids(tmp_path):
+    path = tmp_path / "customers.csv"
+    path.write_text("id_cliente,inadimplente,uf\n1,0,TESTE\n001,,TESTE\n", encoding="utf-8-sig")
+
+    customers = load_customers(path, columns=("id_cliente", "inadimplente"), as_text=True)
+
+    assert customers.columns.tolist() == ["id_cliente", "inadimplente"]
+    assert customers["id_cliente"].tolist() == ["1", "001"]
+    assert customers.loc[0, "inadimplente"] == "0"
+    assert pd.isna(customers.loc[1, "inadimplente"])
+
+
 def test_customers_missing_values_stay_missing(tmp_path):
     # Nulo em ifood_* e google_maps_* significa "não está na plataforma": não pode virar 0.
     path = tmp_path / "customers.csv"
