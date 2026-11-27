@@ -2,22 +2,10 @@
 
 | | |
 |---|---|
-| **Autor(es)** | Matheus + Lucas (clientes novos), Guilherme + Daniel (clientes recorrentes); união: Daniel |
-| **Data** | 2026-11-19 |
+| **Autor(es)** | Daniel (clientes novos), Guilherme + Daniel (clientes recorrentes); união: Daniel |
+| **Data** | 2026-11-27 |
 | **Tarefa** | SCRUM-34, SCRUM-35 e SCRUM-36 |
-| **Status** | rascunho da união. A seção 2 é um rascunho do Daniel, a revisar por Lucas e Matheus |
-
-<!--
-NOTAS DE UNIÃO (apagar antes da entrega)
-- Seção 2: rascunho do Daniel, porque o texto da SCRUM-34 não chegou. Lucas e Matheus revisam e
-  substituem o que quiserem. Os números vêm dos relatórios 06, 07 e 08.
-- Seções 3 a 5: vêm de `credit-policy-behavioral.md` (PR #16). Nas seções 4 e 5 entraram um item
-  de clientes novos e dois cuidados (comparação entre populações e medição na mesma base).
-- Ajustes da revisão do #16 já aplicados na seção 3: "informação de crédito muito valiosa" (3.1),
-  "um pouco melhor" com a condição da população (3.1), mínimo de 2 pedidos como escolha a validar
-  (3.2, item 2) e histórico antigo pesando menos como hipótese (3.2, item 5).
-- Depois da união, `credit-policy-behavioral.md` pode ser removido para não haver duas versões.
--->
+| **Status** | versão unida. Os números das seções 2 e 5 vêm dos relatórios 06 a 08 e podem mudar com a nova execução do modelo de aplicação |
 
 > O desafio pede uma discussão por escrito, sem política numérica. Os cortes de score (a partir de quanto risco recusar, reduzir limite, encurtar prazo ou bloquear) são uma escolha estratégica da Praso, que equilibra metas de lucro e de crescimento. Aqui descrevemos **como** os dois modelos entrariam nessas decisões, não **onde** ficam os cortes.
 
@@ -38,11 +26,6 @@ O desafio faz duas perguntas, e o texto responde a cada uma:
 Os dois modelos medem o risco com a mesma métrica (ROC-AUC, que avalia a ordenação dos clientes). A política é o que transforma essa ordem em decisões.
 
 ## 2. Clientes novos (modelo de aplicação)
-
-<!-- RASCUNHO escrito por Daniel como ponto de partida, porque o texto da SCRUM-34 não chegou.
-     Lucas e Matheus: substituam ou corrijam à vontade. -->
-
-*Rascunho da união, a ser revisado por Lucas e Matheus (SCRUM-34).*
 
 ### 2.1. O que o modelo de aplicação faz
 
@@ -73,9 +56,16 @@ Três ideias orientam a tabela:
 - **Explicabilidade.** O modelo de árvores (Random Forest) ordena melhor que a regressão logística, mas é mais difícil de explicar a um cliente recusado ou a quem toma a decisão. A perda ao voltar para a regressão logística é de cerca de 0,02 de ROC-AUC (relatório 07). Se a Praso precisar justificar cada decisão de crédito, essa troca de desempenho por clareza vale ser avaliada.
 - **Poucas variáveis, sem ajuste fino.** Foram usadas 10 variáveis e hiperparâmetros fixos, sem busca. Os números mostram o que esse conjunto simples alcança, não o limite de cada algoritmo.
 
-## 3. Clientes recorrentes (modelo comportamental)
+### 2.4. O que pesar além do risco no cadastro
 
-*Texto da SCRUM-35 (PR #16), com 4 ajustes de redação da revisão (ver notas no início).*
+O score diz quem é mais arriscado. Onde ficam os cortes depende de outras quatro coisas:
+
+- **Custo do calote × receita perdida ao recusar.** Os dois erros não custam o mesmo. Aprovar um mau pagador custa o valor em aberto que não volta. Recusar um bom pagador custa a margem dos pedidos que ele faria, hoje e nos próximos meses. Quanto maior a margem da Praso e menor o limite inicial, mais risco vale aceitar. É por isso que o limite inicial pequeno da seção 2.2 importa: ele diminui o custo de aprovar errado sem fechar a porta para quem paga bem.
+- **Crescimento da base.** Numa fase em que a Praso quer ganhar clientes, faz sentido aprovar mais cadastros das faixas intermediárias, com limite pequeno, e aceitar um pouco mais de inadimplência no início. Numa fase de proteger o caixa, os cortes sobem. O modelo é o mesmo nos dois casos, e só muda onde a Praso põe os cortes. Por isso este texto não fixa números.
+- **Valor esperado do cliente.** Dois cadastros com o mesmo risco podem valer coisas diferentes: um segmento que compra com mais frequência, ou com pedidos maiores, rende mais. O modelo de aplicação mede risco, não valor. Se a Praso quiser usar o valor na decisão, precisa estimá-lo à parte, por exemplo pela média do segmento.
+- **Aprender com quem foi aprovado.** O modelo só aprende com clientes que receberam crédito (viés de seleção, na seção 5). Uma sugestão nossa, que não testamos: aprovar com limite mínimo uma pequena parte dos cadastros de risco alto, para medir se eles pagam mesmo pior. Isso custa algum calote, mas mostra se o modelo está recusando bons clientes.
+
+## 3. Clientes recorrentes (modelo comportamental)
 
 ### 3.1. O que o modelo comportamental acrescenta
 
@@ -114,7 +104,7 @@ Três princípios orientam a tabela:
 - **Valor do cliente.** Frequência de compra, margem e potencial de crescimento. Bloquear um bom cliente por excesso de cautela também custa: é receita perdida, e ele pode ir para a concorrência.
 - **Concentração.** Exposição grande em um mesmo segmento, cidade ou região aumenta o risco de perdas ao mesmo tempo (por exemplo, numa crise local).
 - **Explicabilidade.** A regressão logística, o modelo escolhido no comportamental, permite dizer ao cliente e à equipe por que o limite mudou (por exemplo, "os atrasos recentes aumentaram"). Isso facilita a cobrança e a confiança no sistema.
-- **Cliente novo, sem histórico.** O custo de recusar um bom cliente que ainda não tem histórico é a receita perdida e a concorrência, e ele nunca vira dado para o modelo. É o argumento para condições intermediárias (limite pequeno, pagamento antecipado) em vez de recusa seca, na seção 2.2.
+- **Cliente novo, sem histórico.** O custo de recusar um bom cliente que ainda não tem histórico é a receita perdida e a concorrência, e ele nunca vira dado para o modelo. É o argumento para condições intermediárias (limite pequeno, pagamento antecipado) em vez de recusa seca, nas seções 2.2 e 2.4.
 
 ## 5. Cuidados para aplicar os modelos
 
