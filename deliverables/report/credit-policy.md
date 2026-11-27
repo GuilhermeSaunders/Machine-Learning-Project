@@ -42,13 +42,15 @@ Os dois modelos medem o risco com a mesma métrica (ROC-AUC, que avalia a ordena
 <!-- RASCUNHO escrito por Daniel como ponto de partida, porque o texto da SCRUM-34 não chegou.
      Lucas e Matheus: substituam ou corrijam à vontade. -->
 
-*Rascunho da união, a ser revisado por Lucas e Matheus (SCRUM-34).*
+*Seção revisada por Matheus (SCRUM-34). A revisão de Lucas segue pendente.*
 
 ### 2.1. O que o modelo de aplicação faz
 
-Quando um varejista se cadastra, a Praso ainda não sabe como ele paga. O modelo de aplicação usa só o que existe **antes do primeiro pedido**: idade do CNPJ, segmento, fonte e natureza jurídica do cadastro, negativações da Serasa e presença no iFood e no Google Maps (relatórios 01 a 03).
+A escolha e os valores desta seção vêm da execução de 27/11 com o CSV oficial. Os relatórios 07 e 08 registram a data e o SHA-256 da base usada.
 
-Na nossa validação, o modelo escolhido (Random Forest, com o XGBoost como alternativa equivalente) chegou a ROC-AUC de 0,763, contra 0,743 da regressão logística (relatórios 07 e 08). Isso quer dizer que ele ordena os clientes de forma útil, mas não perfeita: separa a maior parte dos pares "inadimplente × adimplente", e não todos. Por isso o score deve **ordenar e orientar**, e não decidir sozinho.
+Quando um varejista se cadastra, a Praso ainda não tem histórico de pagamento dele na plataforma. O modelo de aplicação usa dados disponíveis **antes do cadastro**, como idade do CNPJ, segmento, fonte, natureza jurídica, negativações da Serasa e informações de presença e avaliações nas plataformas (relatórios 01 a 03).
+
+Na nossa validação, a Random Forest atingiu ROC-AUC de 0,763324, contra 0,743488 da regressão logística. O XGBoost teve média ligeiramente maior (0,764669), com a vantagem alternando entre os folds. Mantivemos a Random Forest pelo critério de simplicidade adotado diante dessa diferença pequena (relatórios 07 e 08). O score orienta a decisão de crédito, em conjunto com as regras da política e a revisão humana.
 
 ### 2.2. Como o score vira decisão
 

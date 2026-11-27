@@ -131,6 +131,16 @@ def test_splits_are_five_stratified_folds():
         assert target.iloc[validation].sum() == 2
 
 
+def test_save_refuses_a_destination_under_raw(tmp_path, monkeypatch):
+    raw = tmp_path / "raw"
+    monkeypatch.setattr("credit_risk.behavioral.RAW_DIR", raw)
+
+    with pytest.raises(ValueError, match="fora de data/raw/"):
+        save_behavioral_data(pd.DataFrame(), pd.Series(dtype=int), raw / "pedidos.csv")
+
+    assert not raw.exists()
+
+
 def test_load_and_save_round_trip(tmp_path):
     raw = tmp_path / "raw"
     raw.mkdir()

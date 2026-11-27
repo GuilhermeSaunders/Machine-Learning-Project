@@ -26,7 +26,7 @@ from credit_risk.application import (
     application_splits,
     load_application_data,
 )
-from credit_risk.data import CUSTOMERS_FILENAMES, RAW_DIR, ROOT, _find_raw_file
+from credit_risk.data import RAW_DIR, ROOT, find_customers_file
 from credit_risk.modeling import build_pipeline, cross_validate_auc, summarize_auc
 
 RESULTS_PATH = (
@@ -58,12 +58,21 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--output", type=Path, default=RESULTS_PATH, help="onde gravar a tabela")
     args = parser.parse_args(argv)
 
-    data_path = args.data or _find_raw_file(CUSTOMERS_FILENAMES, RAW_DIR)
+    output_path = args.output.resolve()
+    if output_path.is_relative_to(RAW_DIR.resolve()):
+        parser.error("--output deve ficar fora de data/raw/.")
+
+    data_path = (args.data or find_customers_file()).resolve()
+    if output_path == data_path or (
+        output_path.exists() and data_path.exists() and output_path.samefile(data_path)
+    ):
+        parser.error("--output não pode sobrescrever o CSV de entrada.")
+
     features, target = load_application_data(data_path)
     summary = run_baseline(features, target)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame([summary]).round(6).to_csv(args.output, index=False)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame([summary]).round(6).to_csv(output_path, index=False)
 
     for fold in range(1, 6):
         print(f"Fold {fold}: ROC-AUC = {summary[f'auc_fold{fold}']:.3f}")

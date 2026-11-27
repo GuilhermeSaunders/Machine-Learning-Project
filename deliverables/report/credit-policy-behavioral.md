@@ -17,6 +17,11 @@ O modelo comportamental soma esse histórico às variáveis de aplicação: núm
 
 ## 2. Como os dois modelos convivem ao longo da vida do cliente
 
+As ROC-AUCs gerais medem populações diferentes. A avaliação de aplicação inclui toda a base de
+clientes, enquanto a comportamental inclui só quem tem pelo menos dois pedidos. A evidência para
+usar o histórico com clientes recorrentes vem da [comparação do relatório 06](../findings/06-behavioral-models.md),
+na qual ambos os conjuntos de variáveis são avaliados no mesmo grupo e nos mesmos folds.
+
 1. **Cadastro.** O modelo de aplicação decide se o cliente recebe crédito e com qual limite e prazo iniciais. Como ainda não há histórico, esse limite deve ser conservador.
 2. **Primeiros pedidos.** Com um pedido só, não há histórico suficiente: o nosso modelo comportamental foi treinado com clientes de 2 pedidos ou mais. Nesse período vale o score de aplicação, junto com regras simples (por exemplo, não liberar um novo pedido com um pagamento atrasado em aberto).
 3. **Cliente recorrente.** A partir do histórico mínimo, o score comportamental passa a decidir limite, prazo e bloqueio. Como ele já inclui as variáveis de aplicação, não é preciso combinar dois scores: o comportamental *contém* o de aplicação e acrescenta o histórico.
