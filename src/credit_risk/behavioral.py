@@ -145,6 +145,8 @@ def load_behavioral_data(
 def save_behavioral_data(features: pd.DataFrame, target: pd.Series, path: str | Path) -> Path:
     """Grava a base (variáveis + alvo) em CSV. Use só caminhos dentro de `data/processed/`."""
     path = Path(path)
+    if path.resolve().is_relative_to(RAW_DIR.resolve()):
+        raise ValueError("O destino da base comportamental deve ficar fora de data/raw/.")
     path.parent.mkdir(parents=True, exist_ok=True)
     features.assign(**{_TARGET: target}).to_csv(path, index=False)
     return path
