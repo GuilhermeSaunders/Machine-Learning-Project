@@ -18,6 +18,7 @@ from credit_risk.application import (
     evaluate_application_model,
     load_application_data,
 )
+from credit_risk.modeling import build_pipeline
 
 _MAPS_BAND = "google_maps_avaliacoes_faixa"
 
@@ -59,6 +60,16 @@ def build_application_forest() -> Pipeline:
     return Pipeline([("preprocess", preprocess), ("classifier", forest)])
 
 
+def build_shared_application_forest(*, match_original: bool = False) -> Pipeline:
+    """Monta a floresta do pipeline comum, com opção de isolar o pré-processamento."""
+    pipeline = build_pipeline(
+        "random_forest", APPLICATION_NUMERIC_FEATURES, APPLICATION_CATEGORICAL_FEATURES
+    )
+    if match_original:
+        pipeline.set_params(model=build_application_forest().named_steps["classifier"])
+    return pipeline
+
+
 def evaluate_application_forest(features: pd.DataFrame, target: pd.Series) -> np.ndarray:
     """Calcula a ROC-AUC de cada fold pela probabilidade da classe positiva."""
     scores, _ = evaluate_application_model(build_application_forest(), features, target)
@@ -72,8 +83,18 @@ def main() -> None:
         type=Path,
         help="caminho do CSV de clientes (padrão: customers.csv ou clientes.csv em data/raw/)",
     )
-    features, target = load_application_data(parser.parse_args().data)
-    scores = evaluate_application_forest(features, target)
+    parser.add_argument(
+        "--shared-pipeline",
+        action="store_true",
+        help="usa a configuração de Random Forest do módulo modeling.py",
+    )
+    args = parser.parse_args()
+    features, target = load_application_data(args.data)
+    if args.shared_pipeline:
+        pipeline = build_shared_application_forest()
+        scores, _ = evaluate_application_model(pipeline, features, target)
+    else:
+        scores = evaluate_application_forest(features, target)
 
     for fold, score in enumerate(scores, start=1):
         print(f"Fold {fold}: ROC-AUC = {score:.6f}")

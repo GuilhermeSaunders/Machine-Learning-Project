@@ -88,3 +88,28 @@ def test_main_prints_the_summary_and_saves_the_table(tmp_path, capsys):
     table = pd.read_csv(output)
     assert len(table) == 1
     assert {"auc_media", "auc_desvio", "auc_fold1", "auc_fold5"} <= set(table.columns)
+
+
+def test_main_rejects_writing_under_raw_dir(tmp_path, monkeypatch, capsys):
+    raw_dir = tmp_path / "raw"
+    monkeypatch.setattr("credit_risk.application_baseline.RAW_DIR", raw_dir)
+
+    with pytest.raises(SystemExit) as error:
+        main(["--output", str(raw_dir / "nested" / "result.csv")])
+
+    assert error.value.code == 2
+    assert "fora de data/raw/" in capsys.readouterr().err
+    assert not raw_dir.exists()
+
+
+def test_main_rejects_overwriting_explicit_input_outside_raw(tmp_path, capsys):
+    data = tmp_path / "customers.csv"
+    original = b"id_cliente\nsynthetic\n"
+    data.write_bytes(original)
+
+    with pytest.raises(SystemExit) as error:
+        main(["--data", str(data), "--output", str(data)])
+
+    assert error.value.code == 2
+    assert "sobrescrever o CSV de entrada" in capsys.readouterr().err
+    assert data.read_bytes() == original
