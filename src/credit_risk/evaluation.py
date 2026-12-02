@@ -64,18 +64,25 @@ def corrected_ttest(differences: Sequence[float], ratio: float) -> tuple[float, 
     graus de liberdade. Devolve `(t, p)`.
     """
     values = np.asarray(differences, dtype="float64")
+    _, _, t, p = _paired_statistics(values, ratio)
+    return t, p
+
+
+def _paired_statistics(values: np.ndarray, ratio: float) -> tuple[float, float, float, float]:
+    """Devolve média, erro-padrão corrigido, t e p para as diferenças pareadas."""
     if values.ndim != 1 or values.size < 2:
         raise ValueError("O teste precisa de pelo menos duas diferenças.")
     if ratio < 0:
         raise ValueError("A razão n_teste / n_treino não pode ser negativa.")
-    mean = values.mean()
-    variance = values.var(ddof=1)
-    if variance == 0:
-        # Todas as diferenças iguais: sem variação, o teste não tem o que estimar.
-        return (0.0, 1.0) if mean == 0 else (float(np.sign(mean) * np.inf), 0.0)
-    t = mean / np.sqrt((1 / values.size + ratio) * variance)
-    p = 2 * stats.t.sf(abs(t), df=values.size - 1)
-    return float(t), float(p)
+    mean = float(values.mean())
+    standard_error = float(np.sqrt((1 / values.size + ratio) * values.var(ddof=1)))
+    if standard_error == 0:
+        # Diferenças constantes: o erro-padrão é zero.
+        t = 0.0 if mean == 0 else float(np.copysign(np.inf, mean))
+    else:
+        t = mean / standard_error
+    p = float(2 * stats.t.sf(abs(t), df=values.size - 1))
+    return mean, standard_error, t, p
 
 
 def compare_paired(
@@ -84,20 +91,23 @@ def compare_paired(
     """Compara dois modelos avaliados nos mesmos folds (a − b).
 
     Devolve a diferença média, o t e o p corrigidos, as vitórias de `a` (folds em que `a` teve
-    ROC-AUC maior) e o número de folds.
+    ROC-AUC maior), o número de folds e o intervalo de confiança de 95% com a mesma correção.
     """
     a = np.asarray(scores_a, dtype="float64")
     b = np.asarray(scores_b, dtype="float64")
     if a.shape != b.shape:
         raise ValueError("Os dois modelos precisam ter sido avaliados nos mesmos folds.")
     differences = a - b
-    t, p = corrected_ttest(differences, ratio)
+    mean, standard_error, t, p = _paired_statistics(differences, ratio)
+    margin = standard_error * float(stats.t.ppf(1 - ALPHA / 2, df=differences.size - 1))
     return {
-        "diferenca_media": float(differences.mean()),
+        "diferenca_media": mean,
         "t": t,
         "p": p,
         "vitorias": int((differences > 0).sum()),
         "folds": int(differences.size),
+        "ic95_inferior": mean - margin,
+        "ic95_superior": mean + margin,
     }
 
 
@@ -118,10 +128,10 @@ def bonferroni_alpha(n_comparisons: int, alpha: float = ALPHA) -> float:
 def ks_statistic(target: Sequence[int], scores: Sequence[float]) -> float:
     """KS: a maior distância entre as distribuições acumuladas do score dos dois grupos.
 
-    É o mesmo que o maior `TPR − FPR` ao longo da curva ROC.
+    É o mesmo que a maior diferença absoluta entre TPR e FPR ao longo da curva ROC.
     """
     false_positive_rate, true_positive_rate, _ = roc_curve(target, scores)
-    return float(np.max(true_positive_rate - false_positive_rate))
+    return float(np.max(np.abs(true_positive_rate - false_positive_rate)))
 
 
 def score_diagnostics(target: Sequence[int], probabilities: Sequence[float]) -> dict[str, float]:

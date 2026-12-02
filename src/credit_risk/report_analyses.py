@@ -446,7 +446,7 @@ def history_versus_application(
 def comparisons_table(
     scores: dict[str, np.ndarray], pairs: Sequence[tuple[str, str, str]], ratio: float
 ) -> pd.DataFrame:
-    """Uma linha por comparação `(rótulo, a, b)`: médias de a e b, diferença, t, p e vitórias."""
+    """Uma linha por comparação com médias, diferença, teste t e IC de 95% corrigidos."""
     rows = []
     for label, a, b in pairs:
         rows.append(
@@ -512,7 +512,7 @@ def top_group_range(
     rng = np.random.default_rng(seed)
     y = np.asarray(target)
     p = np.asarray(probabilities, dtype="float64")
-    size = len(p) // n_groups
+    size = int(risk_groups(y, p, n_groups).iloc[-1]["clientes"])
     counts = []
     for _ in range(n_orders):
         order = np.lexsort((rng.random(len(p)), p))  # ordena pelo score; empates ao acaso
@@ -1006,9 +1006,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     history_table = comparisons_table(
         history,
         (
-            ("comportamental − RL de aplicação (662)", "comportamental", "aplicacao_rl_662"),
-            ("comportamental − RL de aplicação (3.000)", "comportamental", "aplicacao_rl_3000"),
-            ("comportamental − RF de aplicação (3.000)", "comportamental", "aplicacao_rf_3000"),
+            ("com n_pedidos − RL de aplicação (662)", "comportamental", "aplicacao_rl_662"),
+            ("com n_pedidos − RL de aplicação (3.000)", "comportamental", "aplicacao_rl_3000"),
+            ("com n_pedidos − RF de aplicação (3.000)", "comportamental", "aplicacao_rf_3000"),
             ("empilhado − RF de aplicação (3.000)", "empilhado", "aplicacao_rf_3000"),
             ("empilhado − comportamental", "empilhado", "comportamental"),
             ("RF: comportamental − aplicação (662)", "comportamental_RF", "aplicacao_RF_662"),
@@ -1016,7 +1016,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         ),
         beh_ratio,
     )
-    _show("Tabela IV: o histórico ajuda? (recorrentes, repetida)", history_table)
+    _show("Tabela IV: histórico com n_pedidos (recorrentes, validação repetida)", history_table)
     _save("table-4-history", history_table)
 
     # Número de pedidos: quase constante, e quem tem menos pedidos pode ter parado de comprar
@@ -1042,7 +1042,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     count_table = comparisons_table(
         history,
         (
-            ("comportamental − sem n_pedidos", "comportamental", "comportamental_sem_n_pedidos"),
+            ("com n_pedidos − sem n_pedidos", "comportamental", "comportamental_sem_n_pedidos"),
             (
                 "sem n_pedidos − RF de aplicação (3.000)",
                 "comportamental_sem_n_pedidos",
@@ -1084,7 +1084,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     chosen = {
         "aplicação (RF)": (bases.app_y, out_of_fold["aplicação"]["random_forest"], 10),
-        "comportamental (RL)": (
+        "comportamental (RL, com n_pedidos)": (
             bases.beh_y,
             out_of_fold["comportamental"]["regressao_logistica"],
             5,
@@ -1117,9 +1117,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     importance = forest_permutation_importance(
         bases.app_X, bases.app_y, app_fixed, APP_NUMERIC, APP_CATEGORICAL
     )
-    coefficients = logistic_coefficients(bases.beh_X, bases.beh_y, BEH_NUMERIC, BEH_CATEGORICAL)
+    coefficients = logistic_coefficients(
+        bases.beh_X, bases.beh_y, BEH_NUMERIC, BEH_CATEGORICAL
+    ).rename("RL comportamental com n_pedidos")
     _show("Tabela VI: importância por permutação (RF de aplicação)", importance)
-    print("\n== Tabela VI: coeficientes padronizados (RL comportamental)")
+    print("\n== Tabela VI: coeficientes padronizados (RL comportamental, com n_pedidos)")
     print(coefficients.round(6).to_string())
     _save("table-6-importance", importance)
     _save("table-6-coefficients", coefficients)

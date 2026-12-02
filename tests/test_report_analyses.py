@@ -166,6 +166,13 @@ def test_top_group_range_only_varies_when_there_are_ties():
     assert low < high
 
 
+def test_top_group_range_matches_the_upper_quantile_when_groups_have_unequal_sizes():
+    target = [0, 0, 0, 0, 0, 1, 1, 1]
+    scores = np.linspace(0.1, 0.8, len(target))
+
+    assert top_group_range(target, scores, n_groups=3) == (3, 3)
+
+
 def test_nested_search_returns_one_choice_per_outer_fold():
     X, y = make_application()
     folds = repeated_splits(y, n_repeats=1)

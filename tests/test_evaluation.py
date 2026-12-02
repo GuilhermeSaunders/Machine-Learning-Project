@@ -49,11 +49,15 @@ def test_corrected_ttest_rejects_too_few_or_badly_shaped_differences(differences
         corrected_ttest(differences, ratio=0.25)
 
 
-def test_compare_paired_reports_mean_difference_and_wins():
+def test_compare_paired_reports_mean_difference_wins_and_corrected_interval():
     result = compare_paired([0.8, 0.7, 0.9, 0.6], [0.7, 0.75, 0.8, 0.5], ratio=0.25)
     assert result["diferenca_media"] == pytest.approx(0.0625)
     assert result["vitorias"] == 3
     assert result["folds"] == 4
+    differences = [0.1, -0.05, 0.1, 0.1]
+    standard_error = np.sqrt(0.5 * np.var(differences, ddof=1))
+    expected = stats.t.interval(0.95, df=3, loc=0.0625, scale=standard_error)
+    assert (result["ic95_inferior"], result["ic95_superior"]) == pytest.approx(expected)
 
 
 def test_compare_paired_requires_the_same_folds():
@@ -93,10 +97,11 @@ def test_bonferroni_divides_alpha_by_the_number_of_comparisons():
         bonferroni_alpha(0)
 
 
-def test_ks_matches_the_two_sample_statistic():
+@pytest.mark.parametrize("direction", [1, -1])
+def test_ks_matches_the_two_sample_statistic(direction):
     rng = np.random.default_rng(1)
     target = np.array([1] * 80 + [0] * 120)
-    scores = np.concatenate([rng.normal(1, 1, 80), rng.normal(0, 1, 120)])
+    scores = direction * np.concatenate([rng.normal(1, 1, 80), rng.normal(0, 1, 120)])
     expected = stats.ks_2samp(scores[target == 1], scores[target == 0]).statistic
     assert ks_statistic(target, scores) == pytest.approx(expected)
 
