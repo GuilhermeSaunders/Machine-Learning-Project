@@ -1,0 +1,374 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{array}
+
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\pp}{\,p.p.}
+
+\begin{document}
+
+\title{Aprendizado de Máquina e Ciência de Dados\\ Previsão de Inadimplência de Pequenos Varejistas na Praso: Modelos de Aplicação e Comportamental}
+
+\author{\IEEEauthorblockN{Daniel Gueiros Lira Acioly}
+\IEEEauthorblockA{\textit{Centro de Informática -- UFPE} \\
+Recife, Brasil \\
+dgla@cin.ufpe.br}
+\and
+\IEEEauthorblockN{Guilherme Valença Saunders}
+\IEEEauthorblockA{\textit{Centro de Informática -- UFPE} \\
+Recife, Brasil \\
+gvs2@cin.ufpe.br}
+\and
+\IEEEauthorblockN{Lucas Carvalho Mendonça}
+\IEEEauthorblockA{\textit{Centro de Informática -- UFPE} \\
+Recife, Brasil \\
+lcm@cin.ufpe.br}
+\and
+\IEEEauthorblockN{Matheus Menezes}
+\IEEEauthorblockA{\textit{Centro de Informática -- UFPE} \\
+Recife, Brasil \\
+mmcm2@cin.ufpe.br}
+}
+
+\maketitle
+
+\begin{abstract}
+A Praso concede prazo de pagamento a pequenos varejistas no momento do cadastro, o que exige estimar o risco de inadimplência de cada cliente. Com dados reais e confidenciais da empresa (3.000 clientes e 1.977 pedidos), construímos dois modelos: um de \emph{aplicação}, que usa apenas informações disponíveis antes do cadastro (Receita Federal, Serasa, iFood e Google Maps), e um \emph{comportamental}, que acrescenta agregados do histórico de pedidos. Como a decisão de crédito depende de ordenar bem os clientes, a métrica é a ROC-AUC, estimada por validação cruzada estratificada. Comparamos regressão logística, Random Forest e XGBoost, com busca de hiperparâmetros em validação cruzada aninhada e testes de hipótese corrigidos para folds dependentes. No modelo de aplicação, os algoritmos de árvores superam a regressão logística (ROC-AUC de 0,763 contra 0,744) e empatam entre si; escolhemos a Random Forest. No comportamental, os três algoritmos empatam e fica a regressão logística (0,698). Comparado nos mesmos 662 clientes recorrentes a um modelo de aplicação treinado com todos os clientes, porém, o histórico de pedidos não traz ganho significativo, e parte do seu sinal vem do número de pedidos, que provavelmente reflete clientes que pararam de comprar depois do calote. Discutimos também o vazamento do alvo, a calibração, a interpretação dos modelos e como eles entram em uma política de crédito.
+\end{abstract}
+
+\IEEEpeerreviewmaketitle
+
+\section{Introdução}
+
+Pequenos varejistas costumam comprar à vista, em atacados ou na CEASA, o que alonga o ciclo de caixa: o dinheiro fica preso no estoque até a venda. A Praso oferece prazo de pagamento sem volume mínimo e com análise de crédito instantânea no cadastro. Se um cliente recebe a mercadoria e não paga, o prejuízo é da Praso. O problema é, portanto, estimar a \textbf{probabilidade de inadimplência} de cada varejista.
+
+O ponto de corte (a partir de qual risco recusar, reduzir limite ou encurtar prazo) é uma decisão estratégica, que equilibra lucro e aquisição de clientes. Por isso o que se pede do modelo é \textbf{ordenar bem os clientes}: um inadimplente deve receber score maior que um adimplente. Essa é exatamente a interpretação da ROC-AUC, a métrica adotada.
+
+O desafio tem dois momentos de decisão: (i) o \textbf{modelo de aplicação} avalia o cliente novo, usando só o que se sabe antes do cadastro; (ii) o \textbf{modelo comportamental} avalia o cliente recorrente, somando o histórico de compras na própria Praso. As contribuições do trabalho são: a análise exploratória das duas tabelas; um pré-processamento sem vazamento, encapsulado em \cod{Pipelines}; a comparação de três algoritmos com busca de hiperparâmetros e testes de hipótese; uma análise de sensibilidade ao vazamento do alvo no modelo comportamental; e a discussão de como os scores entram na política de crédito. O código, que reproduz todas as tabelas e figuras, está em \url{https://github.com/GuilhermeSaunders/Machine-Learning-Project} (repositório privado); os dados ficam fora dele, sob o termo de confidencialidade Praso $\times$ CIn-UFPE, e por isso este relatório traz apenas estatísticas agregadas.
+
+\section{Análise de Dados e Feature Engineering}
+
+\subsection{Análise Exploratória dos Dados}
+
+Os dados foram cedidos pela Praso em duas tabelas ligadas por \cod{id\_cliente}. A tabela de \textbf{clientes} (3.000 linhas, 19 colunas) traz dados de cadastro e da Receita Federal, quatro colunas da Serasa, cinco do iFood e do Google Maps e o alvo \cod{inadimplente}. A tabela de \textbf{pedidos} (1.977 linhas, 5 colunas) traz valor, atraso e data de entrega de cada pedido, entre abril de 2022 e abril de 2026. Para proteger os clientes, a Praso anonimizou segmento, fonte e CNAE e entregou várias variáveis contínuas em \textbf{faixas}, como \cod{(150, 250]}. Pelo dicionário de dados, as colunas da tabela de clientes são as disponíveis \emph{antes} do cadastro. Não recebemos, porém, a data de coleta da Serasa e da Receita: se a consulta tivesse sido feita depois do calote, as negativações poderiam incluir a própria dívida com a Praso (vazamento). Assumimos a descrição da empresa, e um indício fraco a favor dela é que a negativação do \emph{sócio} separa mais que a do próprio cliente (Tabela~\ref{tab:univariada}); o ponto deve ser confirmado com a Praso.
+
+\subsubsection{Análise Exploratória Estrutural}
+O alvo tem 940 inadimplentes em 3.000 clientes (\textbf{31,3\%}), um desbalanceamento moderado. As colunas se dividem em: categóricas nominais (\cod{segmento\_cliente}, 21 valores; \cod{natureza\_juridica}, 5; \cod{fonte\_cliente}, 5; \cod{municipio}, 36; \cod{cnae\_codigo}, 153); numéricas em faixas (\cod{idade\_cnpj}, 20 faixas; \cod{capital\_social}, 19); contagens da Serasa (negativações, 36 valores distintos; protestos, 18); binárias (sócio negativado, site no Google Maps); variáveis de plataforma (faixa de preço e contagem de avaliações do iFood; nota e contagem de avaliações do Google Maps); e uma lista de até cinco segmentos de credores. A coluna \cod{uf} tem um único valor e foi descartada.
+
+Só 664 clientes aparecem na tabela de pedidos, com \textbf{no máximo 3 pedidos cada} (651 têm exatamente 3). Desses, 662 têm dois ou mais pedidos; essa população recorrente tem inadimplência menor, de \textbf{20,5\%} (136 de 662). Os outros 2.336 clientes (77,9\%) não têm pedido registrado, mas têm o alvo, com 34,3\% de inadimplência: a tabela de pedidos parece ser um recorte do histórico, ponto a confirmar com a Praso.
+
+\subsubsection{Análise de Valores Faltantes e \textit{Outliers}}
+As colunas de cadastro, Serasa (exceto credores) e o alvo não têm nulos. Os nulos se concentram em \cod{serasa\_credores} (82,2\%), \cod{ifood\_faixa\_preco} (87,9\%), \cod{ifood\_contagem\_avaliacoes} (93,8\%), \cod{google\_maps\_contagem\_avaliacoes} e \cod{google\_maps\_tem\_website} (93,1\%) e \cod{google\_maps\_avaliacao} (98,9\%). Na tabela de pedidos, \cod{valor} e \cod{atraso} têm um nulo cada.
+
+Quanto ao mecanismo, esses nulos \textbf{não são aleatórios}: pelo dicionário de dados, credor nulo significa que não há dívida registrada e plataforma nula significa que o cliente não está no iFood ou no Google Maps. A taxa de inadimplência confirma que a ausência carrega informação: é de 27,6\% entre os clientes sem credor e de 48,5\% entre os que têm algum; entre os que estão no Google Maps é de 26,0\%, contra 31,7\% dos ausentes. Por isso os nulos viraram variáveis (seção~\ref{sec:faltantes}), em vez de serem imputados às cegas.
+
+Para os \emph{outliers}, convertemos as faixas para o ponto médio e aplicamos a regra de 1,5$\times$IQR. As distribuições são muito assimétricas: \cod{capital\_social} tem assimetria de 27 e 17,4\% de pontos fora da regra; as contagens da Serasa têm mediana zero, de modo que \emph{todo} cliente negativado (21,0\%) é marcado como outlier; o atraso por pedido vai de valores negativos (o ponto médio da faixa mais baixa é $-$50 dias, sugerindo pagamento antecipado) a faixas de dezenas de dias. Esses valores extremos são o próprio sinal de risco, não erros de medição, o que orientou o tratamento da seção~\ref{sec:outliers}.
+
+\subsubsection{Análise Univariada} \label{subsec:analise-univariada}
+Comparamos a taxa de inadimplência por grupo com a taxa geral e medimos a ROC-AUC de cada variável numérica usada sozinha como score (Tabela~\ref{tab:univariada}; valores abaixo de 0,5 indicam relação inversa, e o que importa é a distância a 0,5). Grupos com menos de 30 clientes foram sinalizados e não sustentam conclusões. Os principais achados foram:
+
+\begin{itemize}
+\item \textbf{Idade do CNPJ} é o sinal mais forte do cadastro. A inadimplência cai de 56,6\% nos CNPJs com até 25 dias para 6,2\% nos com mais de 8.000 dias (Fig.~\ref{fig:idade}), em linha com a análise preliminar da própria Praso.
+\item \textbf{Serasa:} a taxa é de 44,2\% com negativação e 27,9\% sem, e cresce com a contagem (27,9\%, 39,6\%, 42,7\% e 52,1\% nas faixas 0, 1, 2--4 e 5+). Ter algum sócio negativado separa ainda mais (41,5\% contra 22,1\%). Os protestos quase não separam (ROC-AUC de 0,512).
+\item \textbf{Segmento e fonte:} os segmentos grandes se afastam da média em até 13\pp\ (ex.: 19,0\% e 44,3\%), e a Fonte 2 tem 50,5\% de inadimplência.
+\item \textbf{Plataformas:} estar no iFood ou no Google Maps reduz a taxa em 5 a 6\pp, com significância limítrofe ($z \approx 2$). No Google Maps, o efeito se concentra nos clientes com 200 ou mais avaliações (14,1\%, $z \approx 3{,}3$). A nota tem só 34 clientes e foi descartada; o site é redundante com a presença (os 208 presentes têm site).
+\item \textbf{Capital social} tem relação irregular (cai até a faixa de 70--100 mil e volta a subir), um indício de não linearidade.
+\item \textbf{Pedidos:} isoladamente, a \emph{intensidade} do atraso (médio e máximo) separa mais que a proporção de pedidos atrasados; pedidos maiores acompanham risco menor. No modelo conjunto, porém, o atraso médio repete a proporção de atrasos ($\rho = 0{,}88$) e o atraso máximo ($\rho = 0{,}86$), e o sinal passa pela proporção de atrasos (Tabela~\ref{tab:importancia}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{ROC-AUC univariada das variáveis numéricas}
+\label{tab:univariada}
+\footnotesize
+\begin{tabular}{lcc}
+\hline
+\textbf{Variável} & \textbf{AUC} & $|$\textbf{AUC} $-$ \textbf{0,5}$|$ \\
+\hline
+\multicolumn{3}{l}{\textit{Aplicação (3.000 clientes)}} \\
+\cod{idade\_cnpj} & 0,357 & 0,143 \\
+\cod{serasa\_socio\_tem\_negativacao} & 0,612 & 0,112 \\
+\cod{serasa\_contagem\_negativacoes} & 0,566 & 0,066 \\
+\cod{capital\_social} & 0,438 & 0,062 \\
+\cod{serasa\_contagem\_protestos} & 0,512 & 0,012 \\
+\cod{esta\_no\_google\_maps} & 0,491 & 0,009 \\
+\hline
+\multicolumn{3}{l}{\textit{Histórico de pedidos (662 clientes, sem o último)}} \\
+\cod{atraso\_max} & 0,634 & 0,134 \\
+\cod{atraso\_medio} & 0,632 & 0,132 \\
+\cod{prop\_atrasos} & 0,578 & 0,078 \\
+\cod{valor\_medio} & 0,441 & 0,059 \\
+\cod{n\_pedidos} & 0,469 & 0,031 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{imagens/fig1-idade-cnpj.png}
+\caption{Taxa de inadimplência por faixa de idade do CNPJ. A linha tracejada é a taxa geral (31,3\%). Todas as faixas têm pelo menos 65 clientes.}
+\label{fig:idade}
+\end{figure}
+
+\subsubsection{Análise Bivariada}
+Medimos a correlação de Spearman (adequada a variáveis ordinais e assimétricas) entre as numéricas da base comportamental (Fig.~\ref{fig:spearman}). Há redundância forte: média, mediana e máximo do valor dos pedidos têm $\rho = 1{,}00$ entre si, porque, sem o último pedido, 651 dos 662 recorrentes têm exatamente 2 pedidos no histórico, e com dois valores a mediana é a própria média; ter negativação e a contagem de negativações têm $\rho = 0{,}99$; o atraso médio se correlaciona com a proporção de atrasos e com o atraso máximo ($\rho = 0{,}88$ e $0{,}86$), mas o máximo e a proporção, menos ($\rho = 0{,}60$). Já idade do CNPJ e capital social quase não se correlacionam ($\rho = 0{,}10$ na base de aplicação; o capital não aparece na Fig.~\ref{fig:spearman} porque ficou fora do modelo), ao contrário do que supúnhamos. Essa colinearidade não afeta a ordenação das árvores, mas instabiliza os coeficientes da regressão logística, o que justifica a regularização L2. Ela também indica variáveis dispensáveis: manter só o valor médio, sem mínimo, mediana e máximo, deixa a ROC-AUC do comportamental inalterada (0,698 nos dois casos, $p = 0{,}66$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{imagens/fig2-spearman.png}
+\caption{Correlação de Spearman entre as variáveis numéricas do modelo comportamental (662 clientes). Só os valores com $|\rho| \geq 0{,}3$ estão anotados.}
+\label{fig:spearman}
+\end{figure}
+
+\subsubsection{Análise Multivariada}
+Não usamos \emph{pairplots} porque cada ponto seria um cliente, o que o termo de confidencialidade não permite publicar. Em vez disso, cruzamos grupos de interesse e olhamos a taxa em cada célula. Ao cruzar sócio negativado com a idade do CNPJ, agrupando as 20 faixas da Fig.~\ref{fig:idade} em quatro (menos de 1 ano, 1--4,4, 4,4--13,7 e mais de 13,7 anos, para que toda célula tenha mais de 200 clientes), a taxa vai de \textbf{3,7\%} (sem sócio negativado e CNPJ com mais de 13,7 anos) a \textbf{51,6\%} (sócio negativado e CNPJ de 1 a 4,4 anos). Os efeitos não são aditivos: entre CNPJs com menos de 1 ano, o sócio negativado muda pouco a taxa (39,8\% para 48,1\%), enquanto entre os mais antigos ela quadruplica (3,7\% para 15,4\%). Essa interação sugere que modelos de árvores, que a capturam sem termos explícitos, podem ganhar da logística; a hipótese é testada na seção~\ref{sec:resultados}.
+
+\subsection{Pré-processamento dos dados}
+Todo passo que aprende algo dos dados (mediana, categorias raras, médias e desvios) fica dentro de um \cod{Pipeline} do scikit-learn~\cite{pedregosa} e é ajustado \textbf{apenas no treino de cada fold}. Assim, nenhuma estatística da validação vaza para o treino.
+
+\subsubsection{Tratamento de Valores Faltantes} \label{sec:faltantes}
+(i) Os nulos estruturais viraram \textbf{indicadores de presença} (\cod{esta\_no\_ifood}, \cod{esta\_no\_google\_maps}): o cliente está na plataforma quando alguma coluna dela está preenchida. No iFood, quem tem contagem de avaliações sempre tem faixa de preço (186 clientes), e outros 177 só têm a faixa: 363 clientes (12,1\%) estão no iFood. A contagem de avaliações do Google Maps virou faixas fixas com a categoria ``Ausente''. (ii) Nas categóricas, nulo vira a categoria ``ausente''. (iii) Nas numéricas, a regressão logística e a Random Forest usam imputação pela \textbf{mediana} (robusta à assimetria) com um indicador de ausência; o XGBoost recebe os nulos e aprende para que lado da árvore enviá-los. (iv) No histórico, pedidos sem atraso informado ficam fora da média e da proporção, em vez de contarem como ``em dia''.
+
+\subsubsection{Tratamento de Outliers} \label{sec:outliers}
+Não removemos nem truncamos \emph{outliers}. Como as variáveis já chegam em faixas, não há valores absurdos de digitação, e os extremos (muitas negativações, atrasos longos, CNPJs muito antigos) são justamente os clientes de risco mais alto ou mais baixo; removê-los apagaria o sinal. A robustez veio da modelagem: as árvores dependem só da ordem dos valores, e na regressão logística a padronização e a regularização L2 limitam a influência dos extremos. Todas as faixas são fechadas (a última da idade do CNPJ é \cod{(8000, 25000]}), então o ponto médio sempre existe.
+
+\subsubsection{Detecção e Tratamento de Duplicadas}
+Não há \cod{id\_cliente} nem \cod{id\_pedido} repetidos, e todo pedido pertence a um cliente da tabela de clientes. 68 clientes (2,3\%) repetem outro cliente em todas as colunas exceto o identificador (118 clientes em 50 grupos), e 42 pedidos (2,1\%) repetem outro pedido exceto o \cod{id\_pedido} (83 pedidos em 41 grupos). Mantivemos ambos: como quase todas as variáveis são faixas e categorias, é esperado que clientes diferentes coincidam, e um varejista pode fazer dois pedidos do mesmo valor no mesmo dia. Remover essas linhas apagaria observações legítimas.
+
+\subsubsection{Feature Scaling}
+Usamos o \cod{StandardScaler} só na regressão logística, cuja penalidade L2 atua sobre a magnitude dos coeficientes e, portanto, depende da escala das variáveis. Random Forest e XGBoost dividem os dados por limiares e são invariantes a transformações monotônicas, então dispensam a escala.
+
+\subsubsection{Encoding de Variáveis Categóricas}
+As categóricas são nominais e anonimizadas, sem ordem natural, então usamos \textbf{one-hot}. Antes da codificação, um transformador próprio (\cod{RareCategoryGrouper}) agrupa em ``outros'' as categorias com menos de 30 clientes \emph{no treino}, o que evita que o modelo aprenda o desfecho de poucos clientes (ex.: segmentos com 5 a 25 clientes e taxas de 0\% a 60\%). Categorias novas na validação são ignoradas. Descartamos a codificação pelo alvo (\emph{target encoding}) porque, com poucos clientes por categoria, ela facilita vazamento e \emph{overfitting}.
+
+\subsection{Divisão dos Dados}
+Usamos \textbf{validação cruzada estratificada com 5 folds} (semente 42): cada cliente é avaliado exatamente uma vez por um modelo que não o viu, e a estratificação mantém a proporção de inadimplentes em cada fold. Os mesmos folds servem a todos os modelos, o que permite comparações pareadas, fold a fold. Não separamos um conjunto de teste fixo porque a base é pequena: um teste de 20\% teria cerca de 130 clientes no comportamental, e uma única divisão desse tamanho produz uma ROC-AUC muito dependente da sorte. Para que a escolha de hiperparâmetros não contamine a avaliação, a busca foi feita em \textbf{validação cruzada aninhada} (seção~\ref{sec:modelagem}): os folds externos fazem o papel de teste, e os internos, de validação. Para os testes de hipótese, repetimos a validação cruzada 10 vezes com embaralhamentos diferentes (50 folds). Não reamostramos nem ponderamos as classes: a estratificação mantém a proporção em cada fold, a ROC-AUC não depende de limiar, e pesos por classe mexem mais na calibração do que na ordenação.
+
+O modelo comportamental exigiu um cuidado temporal. A tabela de clientes informa \emph{se} o cliente ficou inadimplente, mas não \emph{quando} nem em qual pedido. Se o calote for o último pedido, usá-lo nos agregados entrega a resposta ao modelo (vazamento do alvo). Investigamos cinco pistas nos dados (ex.: atraso do último pedido contra os anteriores) e o resultado foi inconclusivo. Adotamos a hipótese conservadora: o \textbf{último pedido de cada cliente fica fora dos agregados}, e medimos o efeito de incluí-lo como análise de sensibilidade.
+
+\subsection{Feature Engineering}
+\begin{itemize}
+\item \textbf{Faixas para números:} \cod{idade\_cnpj}, \cod{valor} e \cod{atraso} viram o ponto médio da faixa, como sugerido pela Praso.
+\item \textbf{Serasa:} indicador de negativação, contagem de negativações e sócio negativado.
+\item \textbf{Plataformas:} presença no iFood e no Google Maps e faixas fixas de avaliações do Google Maps (0, 1--9, 10--49, 50--199, 200+), com cortes definidos sem olhar o alvo.
+\item \textbf{Histórico (comportamental):} por cliente, sem o último pedido: número de pedidos, valor mínimo, médio, mediano e máximo, atraso médio e máximo e proporção de pedidos atrasados.
+\end{itemize}
+
+A seleção de variáveis foi guiada pela exploração. O modelo de aplicação usa 10 variáveis: idade do CNPJ, segmento, fonte, natureza jurídica, as três da Serasa, as duas presenças e a faixa de avaliações do Google Maps. O comportamental usa essas 10 mais os 8 agregados de pedidos. Ficaram de fora: \cod{uf} (constante); a nota do Google Maps e o site (suporte pequeno ou redundância); \cod{municipio} e \cod{cnae\_codigo}, com 36 e 153 categorias, muitas com poucos clientes; e a contagem de protestos, que sozinha quase não separa os clientes (ROC-AUC de 0,512) e não melhora o modelo quando somada ($-$0,0005 na logística, $p = 0{,}46$; $+$0,0006 na Random Forest, $p = 0{,}54$). \cod{capital\_social} e \cod{serasa\_credores} ficaram fora da versão inicial e foram testadas depois, com o conjunto de variáveis já fixado: o capital social não melhora o modelo ($+$0,001 na logística, $p = 0{,}20$; $+$0,004 na Random Forest, $p = 0{,}06$), mas dois agregados dos credores (quantidade e número de segmentos distintos) melhoram de forma significativa ($+$0,012 na logística, $p < 0{,}001$; $+$0,007 na Random Forest, $p = 0{,}006$, em 49 e 47 de 50 folds). Como esse resultado veio depois da escolha e com os mesmos dados, mantivemos o modelo original nos números deste relatório e recomendamos incluir os credores na próxima versão (seção~\ref{sec:conclusao}). Não aplicamos redução de dimensionalidade: com 10 a 18 variáveis interpretáveis, o ganho seria pequeno e perderíamos a explicação dos fatores de risco, importante na política de crédito. A redundância apontada na Fig.~\ref{fig:spearman} fica a cargo da regularização L2 e da seleção aleatória de variáveis das árvores.
+
+\section{Modelagem} \label{sec:modelagem}
+Comparamos três algoritmos, do mais simples ao mais flexível, sempre com as mesmas variáveis e os mesmos folds. A tunagem seguiu a validação cruzada aninhada: em cada um dos 5 folds externos, um \cod{GridSearchCV} com 3 folds internos estratificados escolhe a combinação que maximiza a ROC-AUC usando só o treino daquele fold; o modelo escolhido é então avaliado no fold externo. Usamos busca em grade porque os espaços são pequenos (7 a 24 combinações) e podem ser percorridos inteiros. A referência é uma configuração fixada \emph{antes} de qualquer avaliação, com valores conservadores para uma base pequena: $C = 1$ na logística; 500 árvores com folha mínima de 5 clientes na Random Forest; 300 árvores de profundidade 3, taxa 0,05 e \cod{min\_child\_weight} 5 no XGBoost. Como a busca não mudou a conclusão de nenhuma comparação (o maior ganho foi o do XGBoost no comportamental, de 0,688 para 0,703), \textbf{mantivemos a configuração fixa nos modelos finais e em todos os testes}: ela não carrega o otimismo de ter sido escolhida olhando os mesmos dados.
+
+\textbf{Regra de escolha.} Definimos uma regra única para os dois modelos: um algoritmo mais complexo só é escolhido se superar o mais simples com diferença significativa no teste $t$ corrigido (seção~\ref{sec:resultados}); dentro de um empate estatístico, fica o mais simples, na ordem regressão logística, Random Forest, XGBoost.
+
+\subsection{Modelo A: Regressão Logística}
+\subsubsection{Conceitos Básicos}
+Modela o logaritmo da razão de chances como combinação linear das variáveis, $P(y = 1 \mid \mathbf{x}) = \sigma(\mathbf{w}^\top\mathbf{x} + b)$, com $\sigma$ a função logística. Os pesos minimizam a entropia cruzada mais uma penalidade $\|\mathbf{w}\|_2^2/(2C)$: quanto menor $C$, mais forte a regularização.
+\subsubsection{Justificativa}
+É o \emph{baseline} clássico de \emph{credit scoring}: estável em bases pequenas, rápida e interpretável (cada coeficiente diz como uma variável move o risco), o que facilita justificar uma decisão de crédito. Os sinais mais fortes da exploração (idade do CNPJ, negativações, atraso) são quase monotônicos, o que favorece um modelo linear.
+\subsubsection{Espaço de Busca}
+$C \in \{0{,}01;\ 0{,}03;\ 0{,}1;\ 0{,}3;\ 1;\ 3;\ 10\}$, com penalidade L2.
+\subsubsection{Hiperparâmetros Selecionados}
+A busca escolheu $C = 0{,}1$ (regularização um pouco mais forte que o padrão $C = 1$) em 4 dos 5 folds externos da aplicação, em 2 dos 5 do comportamental e na busca na base inteira. O ganho é desprezível (ROC-AUC aninhada de 0,744 contra 0,743 com $C = 1$ na aplicação, e 0,707 nos dois casos no comportamental), sinal de que a superfície de busca é plana nessa região; mantivemos $C = 1$.
+
+\subsection{Modelo B: Random Forest}
+\subsubsection{Conceitos Básicos}
+Conjunto de árvores de decisão treinadas em amostras \emph{bootstrap}, cada divisão considerando um subconjunto aleatório de variáveis~\cite{breiman}. A probabilidade final é a média das árvores, o que reduz a variância de uma árvore isolada.
+\subsubsection{Justificativa}
+Captura relações não monotônicas e interações (como sócio negativado $\times$ idade do CNPJ) sem que precisemos especificá-las, é pouco sensível a \emph{outliers} e à escala e tem poucos hiperparâmetros críticos.
+\subsubsection{Espaço de Busca}
+Com 500 árvores: profundidade máxima $\in \{\text{livre}, 4, 8\}$, mínimo de amostras por folha $\in \{1, 5, 10, 20\}$ e fração de variáveis por divisão $\in \{\sqrt{p}, 0{,}5\}$ (24 combinações).
+\subsubsection{Hiperparâmetros Selecionados}
+Na aplicação, a busca na base inteira escolhe profundidade máxima 8, folha com 1 amostra e $\sqrt{p}$ variáveis por divisão; no comportamental, a base menor levou a árvores mais rasas (profundidade 4, folha 1, $\sqrt{p}$). A combinação vencedora mudou entre os folds externos (concordância de 2 a 3 em 5), o que indica várias configurações equivalentes. A ROC-AUC aninhada (0,763 na aplicação e 0,704 no comportamental) ficou próxima da configuração fixa (0,764 e 0,698), dentro do desvio entre folds; mantivemos a configuração fixa.
+
+\subsection{Modelo C: XGBoost}
+\subsubsection{Conceitos Básicos}
+\emph{Gradient boosting} de árvores~\cite{xgboost}: cada árvore nova corrige os resíduos das anteriores, com regularização da complexidade das árvores, taxa de aprendizado e subamostragem de linhas e colunas.
+\subsubsection{Justificativa}
+É uma referência forte em dados tabulares e trata nulos nativamente, útil aqui pelas variáveis de plataforma. Por ser o mais flexível dos três, também é o que mais arrisca sobreajustar em uma base pequena, o que torna a comparação com a logística informativa.
+\subsubsection{Espaço de Busca}
+Com \cod{subsample} e \cod{colsample\_bytree} de 0,8: profundidade $\in \{2, 3, 4\}$, taxa de aprendizado $\in \{0{,}03;\ 0{,}1\}$, número de árvores $\in \{100, 300\}$ e \cod{min\_child\_weight} $\in \{1, 5\}$ (24 combinações).
+\subsubsection{Hiperparâmetros Selecionados}
+A taxa de 0,03 e \cod{min\_child\_weight} 1 predominam. Na aplicação, a maioria dos folds escolhe profundidade 4 com 100 árvores; no comportamental, árvores de profundidade 2 com 100 árvores. A busca aproximou o XGBoost dos demais no comportamental (0,703 aninhada contra 0,688 da configuração fixa), mas não mudou o resultado da aplicação (0,764 contra 0,766) nem a conclusão de empate no comportamental.
+
+\section{Análise e Comparação de Resultados} \label{sec:resultados}
+
+\textbf{Métrica.} A ROC-AUC é a área sob a curva da taxa de verdadeiros positivos contra a de falsos positivos, ao variar o limiar de decisão~\cite{fawcett}. Equivale à probabilidade de um inadimplente sorteado receber score maior que um adimplente sorteado: 0,5 é o acaso e 1 é a ordenação perfeita. Ela não depende de limiar nem da proporção de classes, o que a torna adequada quando o corte é uma decisão de negócio e as classes são desbalanceadas. Acurácia, por exemplo, premiaria um modelo que aprova todo mundo (68,7\% de acerto). Reportamos média $\pm$ desvio entre folds.
+
+\textbf{Protocolo.} Cada modelo foi avaliado de três formas, sempre com as mesmas variáveis: (i) com os hiperparâmetros fixados antes da avaliação, nos 5 folds compartilhados; (ii) com a busca em validação cruzada aninhada, nos mesmos 5 folds externos; e (iii) com os hiperparâmetros fixos em validação cruzada 5 folds repetida 10 vezes (50 folds), usada nos testes de hipótese (Tabela~\ref{tab:algoritmos}). Os números que citamos daqui em diante são os da validação repetida.
+
+\begin{table}[t]
+\centering
+\caption{ROC-AUC (média $\pm$ desvio entre folds)}
+\label{tab:algoritmos}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccc}
+\hline
+\textbf{Modelo} & \textbf{Fixo} & \textbf{Aninhada} & \textbf{Repetida} \\
+ & (5 folds) & (5 folds) & (10$\times$5) \\
+\hline
+\multicolumn{4}{l}{\textit{Aplicação (3.000 clientes)}} \\
+Reg. logística & 0,743 $\pm$ 0,029 & 0,744 $\pm$ 0,028 & 0,744 $\pm$ 0,020 \\
+Random Forest & 0,764 $\pm$ 0,030 & 0,763 $\pm$ 0,030 & 0,763 $\pm$ 0,020 \\
+XGBoost & 0,766 $\pm$ 0,026 & 0,764 $\pm$ 0,026 & 0,766 $\pm$ 0,019 \\
+\hline
+\multicolumn{4}{l}{\textit{Comportamental (662 recorrentes)}} \\
+Reg. logística & 0,707 $\pm$ 0,024 & 0,707 $\pm$ 0,029 & 0,698 $\pm$ 0,039 \\
+Random Forest & 0,698 $\pm$ 0,034 & 0,704 $\pm$ 0,047 & 0,695 $\pm$ 0,046 \\
+XGBoost & 0,688 $\pm$ 0,025 & 0,703 $\pm$ 0,022 & 0,680 $\pm$ 0,044 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Comparação pareada nos 50 folds (teste $t$ corrigido)}
+\label{tab:testes}
+\footnotesize
+\begin{tabular}{lcccc}
+\hline
+\textbf{Par} & $\bar{d}$ & $t$ & $p$ & \textbf{Vitórias} \\
+\hline
+\multicolumn{5}{l}{\textit{Aplicação}} \\
+RF $-$ RL & $+$0,019 & 3,37 & 0,002 & 47/50 \\
+XGB $-$ RL & $+$0,022 & 3,63 & $<$0,001 & 49/50 \\
+XGB $-$ RF & $+$0,002 & 0,60 & 0,548 & 33/50 \\
+\hline
+\multicolumn{5}{l}{\textit{Comportamental}} \\
+RF $-$ RL & $-$0,003 & $-$0,13 & 0,901 & 24/50 \\
+XGB $-$ RL & $-$0,018 & $-$0,89 & 0,376 & 15/50 \\
+XGB $-$ RF & $-$0,016 & $-$1,26 & 0,212 & 13/50 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Testes de hipótese.} Para comparar os algoritmos usamos o teste de Friedman~\cite{demsar}, que verifica se os postos dos três modelos diferem nos 50 folds, e, para cada par, o teste $t$ pareado com a variância corrigida de Nadeau e Bengio~\cite{nadeau}:
+\begin{equation}
+t = \frac{\bar{d}}{\sqrt{\left(\frac{1}{k} + \frac{n_{\text{teste}}}{n_{\text{treino}}}\right) s_d^2}},
+\end{equation}
+em que $\bar{d}$ e $s_d^2$ são a média e a variância das $k = 50$ diferenças de ROC-AUC; o $p$ vem da distribuição $t$ com $k - 1 = 49$ graus de liberdade. A correção existe porque os folds compartilham dados de treino: as diferenças não são independentes, e o teste $t$ comum subestimaria a variância, gerando falsos positivos (Tabela~\ref{tab:testes}). O teste de Friedman não tem essa correção e trata os 50 folds como independentes, então é otimista nos dois modelos: usamos como triagem, e a decisão vem do teste $t$ corrigido. Como fazemos três comparações por modelo, aplicamos a correção de Bonferroni: só contamos como significativo $p < 0{,}05/3 \approx 0{,}017$. Os testes usam a configuração fixa; a validação aninhada dá números quase iguais (Tabela~\ref{tab:algoritmos}), então a conclusão não depende dessa escolha.
+
+\textbf{Modelo de aplicação.} Os três algoritmos ordenam bem melhor que o acaso, com ROC-AUC entre 0,74 e 0,77 nas três avaliações. As árvores superam a regressão logística em cerca de 0,02, em 47 e 49 dos 50 folds, com $p \leq 0{,}002$, abaixo do nível de Bonferroni. Random Forest e XGBoost empatam ($p = 0{,}55$; o XGBoost vence 33 de 50 folds por 0,002 em média), e as curvas ROC se sobrepõem em quase toda a faixa (Fig.~\ref{fig:roc}). Pela regra de escolha, ficamos com a \textbf{Random Forest}: ela supera a logística e empata com o XGBoost, que é mais complexo.
+
+\textbf{Por que as árvores ganham?} A exploração sugeria não linearidade e interações. Para testar a hipótese, demos à logística o que as árvores aprendem sozinhas. A interação sócio negativado $\times$ idade do CNPJ (as 8 células da análise multivariada) eleva a logística de 0,744 para 0,752 ($p = 0{,}04$, 42 de 50 folds); trocar a idade numérica pelas 20 faixas originais em \emph{one-hot} leva a 0,750 ($p = 0{,}22$). A interação fecha cerca de 40\% da distância, mas a Random Forest continua 0,011 à frente ($p = 0{,}04$, 40 de 50 folds). Nenhuma das duas diferenças passa pelo nível de Bonferroni, então a conclusão é moderada: interações explicam parte da vantagem das árvores, e uma logística com termos escolhidos à mão fica perto delas.
+
+\textbf{Modelo comportamental.} Na população de 662 clientes recorrentes, nenhum par de algoritmos difere de forma significativa ($p \geq 0{,}21$). O teste de Friedman dá $p < 0{,}001$, mas, como dito, ele é otimista, e os testes corrigidos não confirmam a diferença. Pela mesma regra, fica a \textbf{regressão logística}, que também é a de menor desvio nas validações aninhada e repetida.
+
+\begin{table}[t]
+\centering
+\caption{Comportamental contra aplicação nos 662 recorrentes (mesmos 50 folds)}
+\label{tab:historico}
+\footnotesize
+\begin{tabular}{lccc}
+\hline
+\textbf{Modelo de aplicação comparado} & \textbf{AUC} & \textbf{Dif.} & $p$ \\
+\hline
+Reg. log. treinada só nos 662 & 0,658 & $+$0,040 & 0,024 \\
+Reg. log. treinada nos 3.000 & 0,671 & $+$0,027 & 0,33 \\
+Random Forest treinada nos 3.000 & 0,691 & $+$0,007 & 0,80 \\
+\hline
+\multicolumn{4}{l}{Comportamental (reg. log., sem o último pedido): 0,698} \\
+\multicolumn{4}{l}{Comportamental sem o número de pedidos: 0,676} \\
+\multicolumn{4}{l}{Empilhado (score da RF dos 3.000 + pedidos): 0,719} \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{O histórico de pedidos ajuda?} As ROC-AUCs de aplicação (0,763) e comportamental (0,698) não são comparáveis diretamente: a primeira vem dos 3.000 clientes e a segunda dos 662 recorrentes, um grupo mais homogêneo (todos já foram aprovados e compraram mais de uma vez), portanto mais difícil de ordenar. A taxa menor de inadimplência (20,5\%) não muda a ROC-AUC por si só, mas deixa a estimativa mais incerta: são só 136 inadimplentes. A Tabela~\ref{tab:historico} compara os dois nos mesmos clientes e folds; ``Dif.'' é o comportamental menos o de aplicação. Contra um modelo de aplicação treinado só nos 662, o histórico acrescenta 0,040 (42 de 50 folds, $p = 0{,}024$: significativo a 5\%, mas não pelo critério de Bonferroni; nas árvores, $+$0,028 e $+$0,014, $p \geq 0{,}25$). Esse rival, porém, é artificialmente fraco: na prática, o modelo de aplicação é treinado em todos os clientes. Treinado nos 3.000 (menos, em cada fold, os recorrentes de validação), ele chega a 0,691 com a Random Forest, e a vantagem do comportamental cai para 0,007 ($p = 0{,}80$). Testamos também um modelo \emph{empilhado}: uma logística que recebe o score dessa Random Forest (em logit) e os 8 agregados de pedidos, com os scores de treino gerados por validação cruzada interna para não serem otimistas. Ele chega a 0,719, o melhor resultado nos recorrentes, mas a vantagem não é significativa nem sobre a Random Forest de aplicação ($+$0,028, $p = 0{,}12$, 39 de 50 folds) nem sobre o comportamental ($+$0,021, $p = 0{,}31$).
+
+O \textbf{número de pedidos} pede cautela. Como a tabela tem no máximo 3 pedidos por cliente, ele quase não varia: 651 dos 662 recorrentes têm 2 pedidos no histórico, e o efeito vem de 11 clientes com só 2 pedidos no total, com inadimplência muito acima da média. A hipótese mais simples é que eles pararam de comprar depois do calote, o que seria informação posterior ao momento da previsão. Sem essa variável, o comportamental cai de 0,698 para 0,676 ($p = 0{,}033$, 45 de 50 folds) e fica abaixo da Random Forest de aplicação nos mesmos clientes (0,691; $p = 0{,}56$). Com estes dados, portanto, \textbf{não conseguimos mostrar que o histórico de pedidos melhora a ordenação} em relação a um bom modelo de aplicação; o comportamental equivale a ele, e a diferença, se existir, é pequena demais para 662 clientes revelarem.
+
+\textbf{Sensibilidade ao vazamento.} Incluir o último pedido nos agregados eleva a ROC-AUC do comportamental em todos os algoritmos (0,725 na logística, 0,744 na Random Forest e 0,720 no XGBoost, contra 0,698, 0,695 e 0,680). O aumento é moderado, não um salto para perto de 1, e pode ser tanto um pedido a mais de histórico quanto vazamento parcial do calote; os dados não permitem separar as duas coisas. Por prudência, o número que defendemos é o da versão sem o último pedido (0,698); o valor com ele é um teto otimista.
+
+\begin{table}[t]
+\centering
+\caption{Diagnóstico dos modelos escolhidos (previsões fora do fold)}
+\label{tab:diagnostico}
+\footnotesize
+\begin{tabular}{lccccc}
+\hline
+ & \textbf{AUC} & \textbf{Gini} & \textbf{KS} & \textbf{Brier} & \textbf{Ref.} \\
+\hline
+Aplicação (RF) & 0,761 & 0,523 & 0,398 & 0,176 & 0,215 \\
+Comport. (RL) & 0,706 & 0,411 & 0,318 & 0,149 & 0,163 \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{lcccccccccc}
+\multicolumn{11}{l}{\textit{Inadimplência observada / prevista (\%) por grupo de risco}} \\
+\hline
+\textbf{Grupo} & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 \\
+\hline
+Aplic. obs. & 7,0 & 10,3 & 16,3 & 18,0 & 20,7 & 32,0 & 33,0 & 49,7 & 58,7 & 67,7 \\
+Aplic. prev. & 8,3 & 12,9 & 16,6 & 20,9 & 25,6 & 31,1 & 37,4 & 44,3 & 52,0 & 63,3 \\
+Comp. obs. & 5,3 & 12,9 & 18,9 & 30,3 & 35,3 & & & & & \\
+Comp. prev. & 2,7 & 10,7 & 18,4 & 26,8 & 43,9 & & & & & \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Além da ROC-AUC.} A Tabela~\ref{tab:diagnostico} resume as previsões fora do fold dos dois modelos escolhidos (5 folds; por isso a AUC difere um pouco da média entre folds). O Gini ($2\,\text{AUC} - 1$) e o KS (maior distância entre as distribuições acumuladas do score de inadimplentes e adimplentes) são as formas usuais no mercado de crédito. O Brier é o erro quadrático médio da probabilidade; ``Ref.'' é o Brier de prever sempre a taxa geral, e os dois modelos ficam abaixo dela. Os grupos são decis de score na aplicação (300 clientes cada) e quintis no comportamental (cerca de 132): a inadimplência observada cresce em todos os grupos, de 7,0\% para 67,7\% na aplicação. A prevista acompanha a observada, mas comprimida: a Random Forest superestima o risco nos decis de baixo e o subestima nos três de cima (até 6,7\pp, no decil 9). No comportamental, a logística exagera nos extremos (2,7\% previsto contra 5,3\% no quintil de menor risco e 43,9\% contra 35,3\% no de maior). Os dois modelos precisam de calibração antes de entrar no cálculo da perda esperada.
+
+As métricas de classificação dependem de um limiar, que aqui é uma decisão de negócio. Como ilustração, um corte que barra o decil de maior risco da aplicação tem precisão de 67,7\% e recall de 21,6\%; barrando os dois decis de maior risco, 63,2\% e 40,3\%. Por isso comparamos os modelos pela ROC-AUC e deixamos o limiar para a política de crédito (seção~\ref{sec:conclusao}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{imagens/fig3-roc.png}
+\caption{Curvas ROC dos três algoritmos nos modelos de aplicação (3.000 clientes, à esquerda) e comportamental (662 recorrentes, à direita), com as previsões de validação dos 5 folds reunidas: cada cliente é previsto pelo modelo que não o viu no treino. A ROC-AUC da legenda é calculada sobre as previsões reunidas e difere pouco da média entre folds.}
+\label{fig:roc}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Variáveis mais importantes dos modelos escolhidos}
+\label{tab:importancia}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lc|lc}
+\hline
+\multicolumn{2}{c|}{\textbf{Aplicação (RF)}} & \multicolumn{2}{c}{\textbf{Comport. (RL)}} \\
+\multicolumn{2}{c|}{queda de AUC} & \multicolumn{2}{c}{coef. padronizado} \\
+\hline
+Idade do CNPJ & 0,081 & Idade do CNPJ & $-$0,85 \\
+Sócio negativado & 0,051 & Prop. de atrasos & $+$0,40 \\
+Fonte & 0,047 & Número de pedidos & $-$0,38 \\
+Segmento & 0,033 & Sócio negativado & $+$0,26 \\
+Natureza jurídica & 0,029 & Está no Google Maps & $-$0,24 \\
+Contagem de neg. & 0,014 & Valor máximo & $-$0,23 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Interpretação.} A Tabela~\ref{tab:importancia} mostra o que cada modelo usa. Na Random Forest, medimos a importância por permutação: quanto a ROC-AUC de validação cai ao embaralhar uma variável. Na logística, o coeficiente padronizado diz quanto o log das chances muda com um desvio padrão da variável. A idade do CNPJ domina nos dois modelos. Na aplicação, seguem o sócio negativado, a fonte, o segmento e a natureza jurídica; no comportamental, a proporção de pedidos atrasados (mais risco), o número de pedidos (com a ressalva acima) e o sócio negativado. Atraso médio e máximo, os melhores sinais isolados (Tabela~\ref{tab:univariada}), ficam com coeficiente perto de zero: o médio é quase a mesma variável que a proporção de atrasos ($\rho = 0{,}88$), e o máximo, quase a mesma que o médio ($\rho = 0{,}86$), embora menos ligado à proporção ($\rho = 0{,}60$). Fora o número de pedidos, os sinais batem com a exploração e com a intuição de crédito, o que dá confiança de que o modelo não aprendeu um artefato.
+
+\section{Conclusão e Discussão} \label{sec:conclusao}
+
+\textbf{Principais achados.} (i) Com apenas 10 variáveis anteriores ao cadastro, o modelo de aplicação ordena os clientes de forma útil (ROC-AUC de 0,763 com a Random Forest). Os sinais mais fortes são a idade do CNPJ, o sócio negativado, a fonte, o segmento e a natureza jurídica. (ii) Nos clientes recorrentes, o histórico entra pela proporção de pedidos atrasados e pelo número de pedidos, mas o comportamental (0,698) não supera de forma significativa um modelo de aplicação treinado com todos os clientes, e parte do seu sinal pode ser posterior ao calote; um modelo empilhado (0,719) é o caminho mais promissor. (iii) O algoritmo mais complexo nem sempre vence: as árvores ganham na aplicação, em parte por capturarem interações como sócio negativado $\times$ idade do CNPJ, mas não no comportamental, com 662 clientes. (iv) A busca de hiperparâmetros quase não mudou os resultados, o que indica que o limite está nos dados, e não na configuração dos modelos.
+
+\textbf{Vantagens e limitações dos métodos.} A regressão logística é estável e interpretável, mas precisa de padronização e sofre com variáveis redundantes, o que contornamos com a regularização L2. Random Forest e XGBoost capturam interações sem engenharia manual, mas são menos explicáveis: se a Praso precisar justificar cada recusa, a perda ao trocar a Random Forest pela logística é de 0,02 de ROC-AUC, ou 0,011 com a interação sócio $\times$ idade. A validação cruzada aninhada dá uma estimativa sem viés de seleção, mas custa caro e, com bases pequenas, mostra escolhas instáveis entre folds. O teste $t$ corrigido, somado à correção de Bonferroni, é conservador, o que é adequado para não declarar vencedores por acaso.
+
+\textbf{Limitações do estudo.} Não há conjunto de teste independente nem dados de um período posterior, e as variáveis foram escolhidas olhando a mesma base, então os números podem ser um pouco otimistas. A data de coleta da Serasa e da Receita não foi informada; se for posterior ao cadastro, parte do sinal das negativações pode ser vazamento. O momento da previsão do comportamental também é incerto (o último pedido é o calote?), o número de pedidos pode refletir o próprio calote, e, sem a data da previsão, não filtramos os clientes ``ativos nos últimos 30 dias''. As probabilidades dos dois modelos precisam de calibração. Os números do XGBoost variam na terceira casa entre computadores, sem mudar nenhuma conclusão. A base tem um único estado, então o modelo pode não se generalizar para outras regiões.
+
+\textbf{Aplicação na política de crédito.} O score não decide sozinho: a Praso agrupa a ordenação em faixas de risco e associa uma ação a cada uma, com os cortes definidos pela estratégia do momento (crescer a base ou proteger o caixa). Um exemplo com as previsões fora do fold (Tabela~\ref{tab:diagnostico}): o decil de maior risco da aplicação reúne 21,6\% dos inadimplentes (203 de 940, com taxa de 67,7\%), e os dois decis de maior risco, 40,3\%. Exigir pagamento antecipado só do decil de maior risco baixaria a inadimplência dos demais de 31,3\% para 27,3\%, ao custo de tratar com rigor 97 bons clientes em 3.000. No cadastro, o modelo de aplicação define limite e prazo iniciais conservadores; na faixa de risco alto, condições intermediárias (pagamento antecipado, limite pequeno) são preferíveis à recusa, porque um bom cliente recusado nunca gera os dados que mostrariam o erro (viés de seleção). Quando o cliente acumula histórico, o score comportamental passa a ajustar limite e prazo a cada pedido pago ou vencido. Ele não ordena melhor que um bom modelo de aplicação (Tabela~\ref{tab:historico}), mas ordena tão bem quanto e traz duas vantagens para a operação: é recalculado a cada pedido, então reage aos atrasos assim que eles aparecem, e é uma logística, que explica a decisão (``os atrasos recentes aumentaram''). O limite sobe devagar com os pagamentos em dia e cai rápido quando os atrasos começam, e regras duras (atraso grave em aberto bloqueia novos pedidos a prazo) complementam o modelo. Além do risco, pesam a exposição (perda esperada = probabilidade $\times$ valor em aberto), o valor do cliente, a concentração por segmento ou região e a explicabilidade da decisão.
+
+\textbf{Trabalhos futuros.} Confirmar com a Praso a data de coleta da Serasa, como a inadimplência foi registrada e se a tabela de pedidos foi cortada em 3 pedidos por cliente, e refazer o comportamental com a definição correta (com ou sem o número de pedidos); incluir os agregados de credores, que já mostraram ganho significativo, e testar CNAE hierárquico, município agrupado e variáveis de recência (dias desde o último pedido); adotar o modelo empilhado se ele se confirmar em mais dados; calibrar as probabilidades (ex.: calibração isotônica) para estimar a perda esperada; e validar os modelos em dados de um período posterior, acompanhando a ROC-AUC e a inadimplência por faixa ao longo do tempo.
+
+\begin{thebibliography}{6}
+\bibitem{breiman} L. Breiman, ``Random forests,'' \emph{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{xgboost} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining}, 2016, pp. 785--794.
+\bibitem{nadeau} C. Nadeau and Y. Bengio, ``Inference for the generalization error,'' \emph{Machine Learning}, vol. 52, no. 3, pp. 239--281, 2003.
+\bibitem{demsar} J. Dem\v{s}ar, ``Statistical comparisons of classifiers over multiple data sets,'' \emph{J. Machine Learning Research}, vol. 7, pp. 1--30, 2006.
+\bibitem{pedregosa} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{fawcett} T. Fawcett, ``An introduction to ROC analysis,'' \emph{Pattern Recognition Letters}, vol. 27, no. 8, pp. 861--874, 2006.
+\end{thebibliography}
+
+\end{document}
