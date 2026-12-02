@@ -724,48 +724,95 @@ def strong_pairs(matrix: pd.DataFrame, threshold: float = 0.3) -> pd.DataFrame:
 # --- Figuras ----------------------------------------------------------------------------------
 
 
-def save_spearman_figure(matrix: pd.DataFrame, path) -> None:
+# Nomes curtos usados nos eixos da Fig. 2 (os mesmos da versão original do relatório).
+SHORT_NAMES = {
+    "serasa_tem_negativacao": "tem_negativacao",
+    "serasa_contagem_negativacoes": "n_negativacoes",
+    "serasa_socio_tem_negativacao": "socio_negativado",
+    "esta_no_ifood": "no_ifood",
+    "esta_no_google_maps": "no_google_maps",
+}
+
+
+def _pyplot():
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    figure, axis = plt.subplots(figsize=(7.5, 6.5))
+    return plt
+
+
+def save_age_figure(customers: pd.DataFrame, path) -> None:
+    """Fig. 1: taxa de inadimplência por faixa de `idade_cnpj`, com a taxa geral tracejada."""
+    plt = _pyplot()
+    target = pd.to_numeric(customers["inadimplente"])
+    rates = (
+        pd.DataFrame(
+            {
+                "faixa": customers["idade_cnpj"].astype(str).str.replace(" ", ""),
+                "meio": interval_midpoint(customers["idade_cnpj"]),
+                "alvo": target,
+            }
+        )
+        .groupby(["meio", "faixa"])["alvo"]
+        .mean()
+        .reset_index()
+        .sort_values("meio")
+    )
+    figure, axis = plt.subplots(figsize=(3.5, 2.4))
+    axis.bar(range(len(rates)), rates["alvo"] * 100, color="#4472c4")
+    axis.axhline(target.mean() * 100, color="#c00000", linestyle="--", linewidth=1)
+    axis.set_xticks(range(len(rates)), rates["faixa"], rotation=90, fontsize=5.5)
+    axis.set_ylabel("Inadimplência (%)", fontsize=7)
+    axis.set_xlabel("idade_cnpj (dias, faixa)", fontsize=7)
+    axis.tick_params(axis="y", labelsize=6)
+    axis.spines[["top", "right"]].set_visible(False)
+    figure.tight_layout()
+    figure.savefig(path, dpi=300)
+    plt.close(figure)
+
+
+def save_spearman_figure(matrix: pd.DataFrame, path) -> None:
+    """Fig. 2: mapa de calor; só os pares com |ρ| ≥ 0,3 recebem o valor (uma casa decimal)."""
+    plt = _pyplot()
+    names = [SHORT_NAMES.get(column, column) for column in matrix.columns]
+    figure, axis = plt.subplots(figsize=(3.6, 3.3))
     image = axis.imshow(matrix.to_numpy(), cmap="RdBu_r", vmin=-1, vmax=1)
-    axis.set_xticks(range(len(matrix)), matrix.columns, rotation=90)
-    axis.set_yticks(range(len(matrix)), matrix.index)
+    axis.set_xticks(range(len(matrix)), names, rotation=90, fontsize=6)
+    axis.set_yticks(range(len(matrix)), names, fontsize=6)
     for i in range(len(matrix)):
         for j in range(len(matrix)):
             value = matrix.iat[i, j]
             if i != j and abs(value) >= 0.3:
                 color = "white" if abs(value) >= 0.7 else "black"
-                axis.text(j, i, f"{value:.2f}", ha="center", va="center", fontsize=6, color=color)
-    figure.colorbar(image, ax=axis, label="Spearman")
-    axis.set_title("Spearman, numéricas do comportamental")
+                axis.text(j, i, f"{value:.1f}", ha="center", va="center", fontsize=4.5, color=color)
+    colorbar = figure.colorbar(image, ax=axis)
+    colorbar.set_label("Spearman", fontsize=6)
+    colorbar.ax.tick_params(labelsize=5.5)
     figure.tight_layout()
-    figure.savefig(path, dpi=200)
+    figure.savefig(path, dpi=300)
     plt.close(figure)
 
 
 def save_roc_figure(curves: dict[str, dict[str, tuple[np.ndarray, np.ndarray]]], path) -> None:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    figure, axes = plt.subplots(1, len(curves), figsize=(10, 4.5), sharey=True)
+    """Fig. 3: curvas ROC das previsões fora do fold, um painel quadrado por modelo."""
+    plt = _pyplot()
+    figure, axes = plt.subplots(1, len(curves), figsize=(6.4, 3.0), sharey=True)
     for axis, (title, models) in zip(np.atleast_1d(axes), curves.items(), strict=True):
         for label, (target, probabilities) in models.items():
             false_positive_rate, true_positive_rate, _ = roc_curve(target, probabilities)
             auc = roc_auc_score(target, probabilities)
             axis.plot(false_positive_rate, true_positive_rate, label=f"{label} ({auc:.3f})")
-        axis.plot([0, 1], [0, 1], linestyle="--", color="grey", linewidth=1)
-        axis.set_title(title)
-        axis.set_xlabel("Taxa de falsos positivos")
-        axis.legend(loc="lower right")
-    np.atleast_1d(axes)[0].set_ylabel("Taxa de verdadeiros positivos")
+        axis.plot([0, 1], [0, 1], linestyle="--", color="grey", linewidth=0.8)
+        axis.set_aspect("equal")
+        axis.set_title(title, fontsize=8)
+        axis.set_xlabel("Taxa de falsos positivos", fontsize=7)
+        axis.tick_params(labelsize=6)
+        axis.legend(loc="lower right", fontsize=5.5)
+    np.atleast_1d(axes)[0].set_ylabel("Taxa de verdadeiros positivos", fontsize=7)
     figure.tight_layout()
-    figure.savefig(path, dpi=200)
+    figure.savefig(path, dpi=300)
     plt.close(figure)
 
 
@@ -835,6 +882,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     save_spearman_figure(spearman, FIGURES_DIR / "spearman.png")
+    save_age_figure(bases.customers, FIGURES_DIR / "idade-cnpj.png")
     _progress("exploração", start)
 
     # Tabelas II e III.
@@ -1018,7 +1066,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             model: out_of_fold_probabilities(model, X, y, folds, numeric, categorical)
             for model in MODEL_NAMES
         }
-        curves[f"{name.capitalize()} ({len(y)})"] = {
+        curves[f"{name.capitalize()} ({len(y):,})".replace(",", ".")] = {
             {"regressao_logistica": "Reg. logística", "random_forest": "Random Forest",
              "xgboost": "XGBoost"}[model]: (y.to_numpy(), probabilities)
             for model, probabilities in out_of_fold[name].items()
