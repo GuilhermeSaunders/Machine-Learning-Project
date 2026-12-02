@@ -8,6 +8,8 @@
 | **Status**            | rascunho (aguarda revisão)                                                          |
 | **Notebook / commit** | `python -m credit_risk.behavioral_models` · branch `guilherme/behavioral-models`    |
 
+> **Atualização (01/12/2026):** o [relatório 09](09-report-reproduction.md) refaz esta comparação com a validação repetida do relatório final e acrescenta modelos de aplicação treinados em todos os clientes. Contra a Random Forest de aplicação treinada assim, o ganho do histórico cai de cerca de 0,04 para 0,007 (p = 0,80). O 09 também mostra que parte do sinal vem do número de pedidos, que provavelmente reflete clientes que pararam de comprar depois do calote.
+
 ## Resultado em uma frase
 
 Com o histórico de pedidos (sem o último pedido), a **regressão logística** chega a ROC-AUC de **0,707 ± 0,024**, contra 0,666 ± 0,030 só com as variáveis de aplicação na mesma população. As árvores não superam a logística, então **escolhemos a regressão logística** como modelo comportamental.
