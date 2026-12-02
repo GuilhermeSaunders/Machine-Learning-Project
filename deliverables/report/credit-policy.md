@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Autor(es)** | Daniel (clientes novos, revisão: Matheus), Guilherme + Daniel (clientes recorrentes); união: Daniel |
-| **Data** | 2026-11-28 |
+| **Data** | 2026-12-01 |
 | **Tarefa** | SCRUM-34, SCRUM-35 e SCRUM-36 |
-| **Status** | versão unida. Os números das seções 2 e 5 vêm dos relatórios 06 a 08 (execução de 27/11 com o CSV oficial) |
+| **Status** | versão unida. Os números das seções 2, 3 e 5 vêm da validação repetida do relatório final, reproduzida no relatório 09 |
 
 > O desafio pede uma discussão por escrito, sem política numérica. Os cortes de score (a partir de quanto risco recusar, reduzir limite, encurtar prazo ou bloquear) são uma escolha estratégica da Praso, que equilibra metas de lucro e de crescimento. Aqui descrevemos **como** os dois modelos entrariam nessas decisões, não **onde** ficam os cortes.
 
@@ -29,11 +29,11 @@ Os dois modelos medem o risco com a mesma métrica (ROC-AUC, que avalia a ordena
 
 ### 2.1. O que o modelo de aplicação faz
 
-A escolha e os valores desta seção vêm da execução de 27/11 com o CSV oficial. Os relatórios 07 e 08 registram a data e o SHA-256 da base usada.
+Os valores desta seção vêm da validação cruzada repetida (5 folds × 10 repetições, com o CSV oficial), a mesma do relatório final. O código e os números estão no relatório 09.
 
 Quando um varejista se cadastra, a Praso ainda não tem histórico de pagamento dele na plataforma. O modelo de aplicação usa dados disponíveis **antes do cadastro**, como idade do CNPJ, segmento, fonte, natureza jurídica, negativações da Serasa e informações de presença e avaliações nas plataformas (relatórios 01 a 03).
 
-Na nossa validação, a Random Forest atingiu ROC-AUC de 0,763324, contra 0,743488 da regressão logística. O XGBoost teve média ligeiramente maior (0,764669), com a vantagem alternando entre os folds. Mantivemos a Random Forest pelo critério de simplicidade adotado diante dessa diferença pequena (relatórios 07 e 08). O score orienta a decisão de crédito, em conjunto com as regras da política e a revisão humana.
+Na nossa validação, a Random Forest (500 árvores, folha mínima de 5 clientes) chegou a ROC-AUC de 0,763, contra 0,744 da regressão logística, e ficou à frente em 47 dos 50 folds (p = 0,002 no teste t corrigido). O XGBoost (0,766) empatou com ela (p = 0,55). Pela regra de escolha, um algoritmo mais complexo só entra se superar o mais simples com diferença significativa; por isso ficamos com a Random Forest. Ela ordena os clientes de forma útil, mas não perfeita: separa a maior parte dos pares "inadimplente × adimplente", e não todos. Por isso o score orienta a decisão de crédito, em conjunto com as regras da política e a revisão humana.
 
 ### 2.2. Como o score vira decisão
 
@@ -55,8 +55,8 @@ Três ideias orientam a tabela:
 ### 2.3. O que o modelo não sabe
 
 - **Só enxerga o que foi cadastrado e consultado.** Dados de cadastro e de bureau dizem pouco sobre o comportamento de pagamento, e o ganho sobre o acaso é moderado.
-- **Explicabilidade.** O modelo de árvores (Random Forest) ordena melhor que a regressão logística, mas é mais difícil de explicar a um cliente recusado ou a quem toma a decisão. A perda ao voltar para a regressão logística é de cerca de 0,02 de ROC-AUC (relatório 07). Se a Praso precisar justificar cada decisão de crédito, essa troca de desempenho por clareza vale ser avaliada.
-- **Poucas variáveis, sem ajuste fino.** Foram usadas 10 variáveis e hiperparâmetros fixos, sem busca. Os números mostram o que esse conjunto simples alcança, não o limite de cada algoritmo.
+- **Explicabilidade.** O modelo de árvores (Random Forest) ordena melhor que a regressão logística, mas é mais difícil de explicar a um cliente recusado ou a quem toma a decisão. A perda ao voltar para a regressão logística é de cerca de 0,02 de ROC-AUC, ou de 0,01 se a logística receber a interação sócio negativado × idade do CNPJ (relatório 09). Se a Praso precisar justificar cada decisão de crédito, essa troca de desempenho por clareza vale ser avaliada.
+- **Poucas variáveis.** Foram usadas 10 variáveis. A busca de hiperparâmetros em validação aninhada quase não mudou a ROC-AUC (relatório 09): o limite parece estar nos dados, e não na configuração dos modelos.
 
 ### 2.4. O que pesar além do risco no cadastro
 
@@ -73,13 +73,22 @@ O score diz quem é mais arriscado. Onde ficam os cortes depende de outras quatr
 
 O modelo de aplicação decide o crédito de quem acabou de se cadastrar, só com o que se sabe antes do primeiro pedido (Receita, Serasa, iFood e Google Maps). Depois que o cliente começa a comprar, a Praso passa a ter uma informação de crédito muito valiosa sobre ele: **como ele paga a própria Praso**.
 
-O modelo comportamental soma esse histórico às variáveis de aplicação: número de pedidos, valores e, principalmente, a **intensidade dos atrasos**, que foi o sinal mais forte da exploração (relatório 04). Na nossa validação, ele ordena os clientes recorrentes um pouco melhor do que as variáveis de aplicação sozinhas (relatório 06). O ganho é moderado (+0,041 de ROC-AUC) e vale para clientes com 2 pedidos ou mais, sem usar o último pedido. Por isso, para quem já tem histórico, ele deve ser o **score principal**.
+O modelo comportamental soma esse histórico às variáveis de aplicação: número de pedidos, valores e, principalmente, a **intensidade dos atrasos**, que foi o sinal mais forte da exploração (relatório 04).
+
+Na nossa validação, o histórico **não mostrou ganho de ordenação** sobre um bom modelo de aplicação. Nos mesmos 662 recorrentes (2 pedidos ou mais, sem usar o último pedido), o comportamental (0,698) supera uma logística de aplicação treinada só neles (0,658), mas empata com a Random Forest de aplicação treinada em todos os clientes (0,691; p = 0,80). E parte do sinal do histórico vem do número de pedidos, que provavelmente reflete clientes que pararam de comprar depois do calote (relatório 09).
+
+Mesmo assim, para quem já tem histórico, o comportamental deve ser o **score principal**, por dois motivos que não dependem de ordenar melhor:
+
+- **Reage na hora.** Ele é recalculado a cada pedido, então capta os atrasos assim que eles aparecem. O modelo de aplicação só muda se o cadastro ou a Serasa mudarem.
+- **Explica a decisão.** É uma regressão logística, que permite dizer ao cliente e à equipe por que o limite mudou (seção 4).
+
+Um modelo empilhado (o score de aplicação mais os agregados de pedidos) chegou a 0,719, o melhor resultado nos recorrentes, mas sem diferença significativa. É a evolução natural, se o ganho se confirmar em mais dados.
 
 ### 3.2. Como os dois modelos convivem ao longo da vida do cliente
 
 1. **Cadastro.** O modelo de aplicação decide se o cliente recebe crédito e com qual limite e prazo iniciais. Como ainda não há histórico, esse limite deve ser conservador.
 2. **Primeiros pedidos.** Com um pedido só, consideramos que não há histórico suficiente: o nosso modelo comportamental foi treinado com clientes de 2 pedidos ou mais. Esse mínimo é uma escolha nossa, não um limite comprovado de quando o histórico basta, e deve ser validado. Nesse período vale o score de aplicação, junto com regras simples (por exemplo, não liberar um novo pedido com um pagamento atrasado em aberto).
-3. **Cliente recorrente.** A partir do histórico mínimo, o score comportamental passa a decidir limite, prazo e bloqueio. Como ele já inclui as variáveis de aplicação, não é preciso combinar dois scores: o comportamental usa as mesmas informações do cadastro e acrescenta o histórico.
+3. **Cliente recorrente.** A partir do histórico mínimo, o score comportamental passa a decidir limite, prazo e bloqueio, pelos motivos da seção 3.1. Como ele já inclui as variáveis de aplicação, não é preciso combinar dois scores: o comportamental usa as mesmas informações do cadastro e acrescenta o histórico.
 4. **Atualização contínua.** O score é recalculado a cada pedido pago ou vencido e periodicamente, com os dados da Serasa reconsultados. Assim, o limite acompanha o cliente: sobe quando ele paga bem e cai quando ele começa a atrasar ou é negativado.
 5. **Cliente que some e volta.** O desafio define "ativo" como quem comprou nos últimos 30 dias. Depois de muito tempo sem comprar, o histórico envelhece e a situação do negócio pode ter mudado. Na volta, o cliente é reavaliado com os dados de aplicação atualizados e o histórico antigo pesa menos (por exemplo, com um limite de retorno mais próximo do inicial). Essa é uma hipótese razoável, mas não a testamos: nossos resultados não mostram quanto o histórico antigo perde valor.
 
@@ -110,10 +119,10 @@ Três princípios orientam a tabela:
 
 ## 5. Cuidados para aplicar os modelos
 
-- **Usar só o que já se sabe no momento da decisão.** Em produção, os agregados devem usar apenas pedidos já pagos ou vencidos. O atraso de um pedido que ainda não venceu é desconhecido e não pode entrar como "em dia". É a mesma preocupação com vazamento que nos levou a tirar o último pedido no treino (relatório 05).
-- **A ordenação é modesta.** Os dois modelos ordenam melhor que o acaso, e o comportamental melhor que só os dados de aplicação, mas nenhum chega perto de separar perfeitamente. Por isso o score não deve ser o único critério: regras duras e revisão humana continuam valendo para os limites mais altos.
+- **Usar só o que já se sabe no momento da decisão.** Em produção, os agregados devem usar apenas pedidos já pagos ou vencidos. O atraso de um pedido que ainda não venceu é desconhecido e não pode entrar como "em dia". É a mesma preocupação com vazamento que nos levou a tirar o último pedido no treino (relatório 05). O número de pedidos merece o mesmo cuidado: no treino, parte do sinal dele parece vir de clientes que pararam de comprar depois do calote (relatório 09), uma informação que não existe no momento da decisão.
+- **A ordenação é modesta.** Os dois modelos ordenam melhor que o acaso, mas nenhum chega perto de separar perfeitamente, e nos recorrentes o histórico não mostrou ganho sobre um bom modelo de aplicação. Por isso o score não deve ser o único critério: regras duras e revisão humana continuam valendo para os limites mais altos.
 - **Viés de seleção.** O modelo só aprende com clientes que receberam crédito. Quem foi bloqueado não gera histórico, e o modelo nunca descobre se o bloqueio estava certo. Uma pequena parcela de decisões fora da regra (um grupo de controle) ajuda a medir isso.
 - **A política muda o comportamento.** Reduzir o limite ou o prazo pode, por si só, alterar como o cliente paga. Por isso a taxa de inadimplência e a ROC-AUC por faixa devem ser acompanhadas mês a mês, e o modelo retreinado quando o desempenho cair.
 - **Momento da previsão em aberto.** Treinamos com uma hipótese conservadora sobre o último pedido de cada cliente. Se a Praso confirmar como a inadimplência foi registrada, o modelo deve ser refeito com a definição correta antes de ir para produção.
-- **Os números dos dois modelos não são comparáveis diretamente.** A ROC-AUC do modelo de aplicação (0,763) vem dos 3.000 clientes. A do comportamental (0,707) vem só dos 662 clientes com 2 pedidos ou mais. Na mesma população de 662, o modelo de aplicação com regressão logística tem 0,666 (relatório 06), e o comportamental o supera em cerca de 0,04. Quem lê as duas cifras lado a lado pode concluir, erradamente, que o modelo de aplicação é melhor.
+- **Os números dos dois modelos não são comparáveis diretamente.** A ROC-AUC do modelo de aplicação (0,763) vem dos 3.000 clientes. A do comportamental (0,698) vem só dos 662 clientes com 2 pedidos ou mais, um grupo mais homogêneo e mais difícil de ordenar. Quem lê as duas cifras lado a lado pode concluir, erradamente, que o modelo de aplicação é melhor. Nos mesmos 662, a comparação justa é com a Random Forest de aplicação treinada em todos os clientes (0,691), e as duas empatam (relatório 09).
 - **Resultados medidos na própria base.** As variáveis e os modelos foram escolhidos olhando os mesmos dados em que o desempenho foi medido. Antes de usar em produção, vale confirmar em dados novos.

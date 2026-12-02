@@ -11,6 +11,8 @@
 | **Status** | Concluído. Comparação reproduzida com a base oficial. |
 | **Notebook / commit** | `notebooks/06-application-random-forest.ipynb` · branch `matheus/application-forest` · commit `50a03c5` (referência da rodada histórica de 26/11; reexecução final no mesmo notebook em 27/11) |
 
+> **Atualização (01/12/2026):** o relatório final usa a Random Forest de `modeling.py` (500 árvores, folha mínima de 5), a mesma do controle "pipeline comum, 500 árvores" deste relatório, e os números da validação repetida (10 repetições de 5 folds). A versão final da comparação, com o código que a reproduz, está no [relatório 09](09-report-reproduction.md).
+
 ## Resultado em uma frase
 
 A Random Forest (**0,763324 ± 0,029746**) e o XGBoost (**0,764669 ± 0,026224**) superaram a regressão logística (0,743488 ± 0,028615) em cerca de 0,020 de ROC-AUC, nos cinco folds estratificados e nos mesmos 3.000 registros, mas ficaram praticamente empatados entre si (diferença média de 0,001345, com o vencedor mudando de fold para fold); pelo critério de preferir o modelo mais simples em caso de empate, **a Random Forest continua sendo o modelo escolhido para a aplicação**, com o XGBoost como alternativa equivalente.
